@@ -7,7 +7,137 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
-  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
+  <script>
+    // ==================== 網上連線（經 WebSocket 中轉） ====================
+    // 原本用 PeerJS 直接連線，很多家用 Wi-Fi 會擋住裝置之間的直接連線，而 PeerJS 的後備中轉站已停用。
+    // 這裏改用公開的 MQTT 中轉站，沿用遊戲原本的 Peer 寫法（on / connect / send / close / destroy）。
+    (function () {
+      if (typeof mqtt === 'undefined') return;
+      const BROKERS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'];
+      const rand = () => Math.random().toString(36).slice(2, 10);
+      const topic = (room, tail) => `ivantheservant-games/${room}/${tail}`;
+
+      class Emitter {
+        constructor() { this.handlers = {}; }
+        on(ev, fn) { (this.handlers[ev] = this.handlers[ev] || []).push(fn); }
+        emit(ev, arg) { (this.handlers[ev] || []).forEach(fn => fn(arg)); }
+      }
+
+      class Conn extends Emitter {
+        constructor(post) { super(); this.post = post; this.open = false; this.closed = false; }
+        send(data) { if (this.open) this.post({ t: 'd', d: data }); }
+        close() { if (this.closed) return; if (this.post) this.post({ t: 'x' }); this.closed = true; this.open = false; }
+        // 對方離開時呼叫
+        dropped() { if (this.closed) return; this.closed = true; this.open = false; this.emit('close'); }
+      }
+
+      // 連接一個中轉站；will 是斷線時由中轉站代為發出的訊息。
+      function link(url, will, onMessage, onReady) {
+        const client = mqtt.connect(url, {
+          clientId: 'g_' + rand(), keepalive: 45, connectTimeout: 6000, reconnectPeriod: 2000,
+          will: will && { topic: will.topic, payload: JSON.stringify(will.msg), qos: 1 }
+        });
+        client.on('message', (tp, buf) => { let m; try { m = JSON.parse(buf.toString()); } catch (e) { return; } onMessage(m, tp); });
+        client.on('connect', () => onReady(client));
+        client.on('error', () => {});
+        return client;
+      }
+      const publish = (client, tp, msg) => client.publish(tp, JSON.stringify(msg), { qos: 1 });
+
+      window.Peer = class Peer extends Emitter {
+        constructor(id) {
+          super();
+          this.id = id || null;
+          this.links = [];
+          this.conns = [];
+          this.destroyed = false;
+          if (id) this.listen(); else setTimeout(() => { if (!this.destroyed) this.emit('open'); }, 0);
+        }
+
+        // 房主：同時在所有中轉站等候加入者。
+        listen() {
+          let ready = false;
+          const fail = setTimeout(() => { if (!ready && !this.destroyed) this.emit('error', new Error('network')); }, 12000);
+          BROKERS.forEach(url => {
+            const peers = {};
+            const client = link(url, { topic: topic(this.id, 'all'), msg: { t: 'x' } }, m => {
+              const c = m && m.c;
+              if (!c || this.destroyed) return;
+              const post = msg => publish(client, topic(this.id, 'c/' + c), msg);
+              let conn = peers[c];
+              if (m.t === 'open') {
+                if (!conn) {
+                  conn = peers[c] = new Conn(post);
+                  conn.open = true;
+                  this.conns.push(conn);
+                  this.emit('connection', conn);
+                }
+                post({ t: 'ack' });
+              } else if (m.t === 'd' && conn && !conn.closed) conn.emit('data', m.d);
+              else if (m.t === 'x' && conn) conn.dropped();
+              else if (m.t === 'ping' && (!conn || conn.closed)) post({ t: 'x' });
+            }, cl => {
+              cl.subscribe(topic(this.id, 'host'), { qos: 1 }, err => {
+                if (err || ready || this.destroyed) return;
+                ready = true;
+                clearTimeout(fail);
+                this.emit('open');
+              });
+            });
+            this.links.push(client);
+          });
+        }
+
+        // 加入者：逐個中轉站尋找房主。
+        connect(room) {
+          const me = rand();
+          const conn = new Conn(null);
+          this.conns.push(conn);
+          const attempt = i => {
+            if (this.destroyed || conn.closed) return;
+            if (i >= BROKERS.length) { this.emit('error', new Error('peer-unavailable')); return; }
+            let timer = null;
+            const toHost = msg => publish(client, topic(room, 'host'), { ...msg, c: me });
+            const client = link(BROKERS[i], { topic: topic(room, 'host'), msg: { t: 'x', c: me } }, m => {
+              if (conn.closed || !m) return;
+              if (m.t === 'ack' && !conn.open) {
+                clearTimeout(giveUp);
+                clearInterval(timer);
+                conn.post = toHost;
+                conn.open = true;
+                conn.emit('open');
+              } else if (m.t === 'd' && conn.open) conn.emit('data', m.d);
+              else if (m.t === 'x') conn.dropped();
+            }, cl => {
+              if (conn.open) { toHost({ t: 'ping' }); return; } // 斷線後重新接上
+              cl.subscribe([topic(room, 'c/' + me), topic(room, 'all')], { qos: 1 }, () => {
+                clearInterval(timer);
+                toHost({ t: 'open' });
+                timer = setInterval(() => toHost({ t: 'open' }), 1500);
+              });
+            });
+            this.links.push(client);
+            const giveUp = setTimeout(() => {
+              if (conn.open) return;
+              clearInterval(timer);
+              client.end(true);
+              attempt(i + 1);
+            }, 7000);
+          };
+          attempt(0);
+          return conn;
+        }
+
+        destroy() {
+          if (this.destroyed) return;
+          this.conns.forEach(c => c.close());
+          this.destroyed = true;
+          this.links.forEach(l => { try { l.end(); } catch (e) {} });
+        }
+      };
+    })();
+  </script>
   <style>
     :root {
       --bg: #FFF9F0;
