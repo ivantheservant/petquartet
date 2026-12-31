@@ -1,0 +1,1752 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-HK">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>萌寵四重奏 · Pet Quartet</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <style>
+    :root {
+      --bg: #FFF9F0;
+      --surface: #FFFFFF;
+      --surface-soft: #FEF5E7;
+      --ink: #1C1917;
+      --ink-sub: #44403C;
+      --muted: #57534E;
+      --border: #E5D5C0;
+      --border-strong: #C4A986;
+      --primary: #EA580C;
+      --primary-dark: #9A3412;
+      --primary-soft: #FFEDD5;
+      --green: #15803D;
+      --green-soft: #DCFCE7;
+      --red: #B91C1C;
+      --red-soft: #FEE2E2;
+      --blue: #1D4ED8;
+      --blue-soft: #DBEAFE;
+      --purple: #6D28D9;
+      --purple-soft: #EDE9FE;
+
+      --fs-xs: 15px;
+      --fs-sm: 17px;
+      --fs-base: 19px;
+      --fs-lg: 22px;
+      --fs-xl: 26px;
+      --fs-2xl: 32px;
+      --btn-h: 54px;
+      --radius: 16px;
+    }
+
+    body.font-xl {
+      --fs-xs: 17px;
+      --fs-sm: 19px;
+      --fs-base: 22px;
+      --fs-lg: 25px;
+      --fs-xl: 29px;
+      --fs-2xl: 35px;
+      --btn-h: 60px;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: #EFE4D4;
+      color: var(--ink);
+      font-family: 'Noto Sans TC', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      font-size: var(--fs-base);
+      line-height: 1.5;
+      min-height: 100dvh;
+    }
+
+    .app-shell {
+      width: 100%;
+      max-width: 480px;
+      min-height: 100dvh;
+      margin: 0 auto;
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 0 36px rgba(28, 25, 23, 0.14);
+    }
+
+    .top-bar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: #292524;
+      color: #FFFFFF;
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+    }
+
+    .top-title {
+      font-weight: 900;
+      font-size: var(--fs-sm);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .top-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .icon-btn {
+      background: #44403C;
+      color: #FFFFFF;
+      border: 1.5px solid #78716C;
+      border-radius: 10px;
+      padding: 6px 10px;
+      min-height: 40px;
+      min-width: 40px;
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .icon-btn.active {
+      background: var(--primary);
+      border-color: #FB923C;
+    }
+
+    .main-view {
+      flex: 1;
+      padding: 14px 14px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 2px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: 0 2px 6px rgba(28, 25, 23, 0.05);
+    }
+
+    .hero-box {
+      text-align: center;
+      background: linear-gradient(180deg, #FFF7ED 0%, #FFFFFF 100%);
+      border: 2.5px solid #FB923C;
+      padding: 20px 14px;
+    }
+
+    .pet-parade {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin: 12px auto 14px;
+      max-width: 340px;
+    }
+
+    .pet-parade-item {
+      background: #FFFFFF;
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 6px 4px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--ink-sub);
+    }
+
+    h1 { margin: 0 0 6px; font-size: var(--fs-2xl); line-height: 1.2; font-weight: 900; }
+    h2 { margin: 0 0 10px; font-size: var(--fs-xl); line-height: 1.3; font-weight: 800; }
+    h3 { margin: 0 0 8px; font-size: var(--fs-lg); line-height: 1.3; font-weight: 800; }
+    p { margin: 0 0 10px; color: var(--ink-sub); }
+    p:last-child { margin-bottom: 0; }
+
+    .field-label {
+      display: block;
+      font-weight: 800;
+      font-size: var(--fs-sm);
+      color: var(--ink);
+      margin-bottom: 6px;
+    }
+
+    .text-input {
+      width: 100%;
+      min-height: var(--btn-h);
+      padding: 10px 14px;
+      font-family: inherit;
+      font-size: var(--fs-lg);
+      font-weight: 700;
+      color: var(--ink);
+      background: #FFFFFF;
+      border: 2px solid var(--border-strong);
+      border-radius: 12px;
+      outline: none;
+    }
+
+    .text-input:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(234, 88, 12, 0.2);
+    }
+
+    .btn {
+      width: 100%;
+      min-height: var(--btn-h);
+      padding: 12px 16px;
+      border-radius: 14px;
+      border: 2px solid transparent;
+      font-family: inherit;
+      font-size: var(--fs-base);
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      text-align: center;
+    }
+
+    .btn:active:not(:disabled) { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary { background: var(--primary); color: #FFFFFF; border-color: var(--primary-dark); }
+    .btn-green { background: var(--green); color: #FFFFFF; border-color: #14532D; }
+    .btn-red { background: var(--red); color: #FFFFFF; border-color: #7F1D1D; }
+    .btn-blue { background: var(--blue); color: #FFFFFF; border-color: #1E3A8A; }
+    .btn-purple { background: var(--purple); color: #FFFFFF; border-color: #4C1D95; }
+    .btn-outline { background: #FFFFFF; color: var(--ink); border-color: var(--border-strong); }
+
+    .btn-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .count-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .count-pill {
+      min-height: 50px;
+      border-radius: 12px;
+      border: 2px solid var(--border-strong);
+      background: #FFFFFF;
+      color: var(--ink);
+      font-family: inherit;
+      font-size: var(--fs-base);
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .count-pill.selected {
+      background: var(--primary);
+      color: #FFFFFF;
+      border-color: var(--primary-dark);
+    }
+
+    .room-code-box {
+      background: #292524;
+      color: #FDE68A;
+      border-radius: 14px;
+      padding: 16px;
+      text-align: center;
+      margin-bottom: 12px;
+    }
+
+    .room-code-val {
+      font-size: 38px;
+      font-weight: 900;
+      letter-spacing: 0.18em;
+      line-height: 1.2;
+      margin: 4px 0;
+    }
+
+    .lobby-player {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 14px;
+      background: var(--surface-soft);
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      margin-bottom: 8px;
+      font-weight: 800;
+    }
+
+    .turn-banner {
+      padding: 12px 14px;
+      border-radius: 14px;
+      font-weight: 900;
+      font-size: var(--fs-lg);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      border: 2px solid transparent;
+    }
+
+    .turn-banner.my-turn { background: var(--green-soft); color: #14532D; border-color: var(--green); }
+    .turn-banner.other-turn { background: var(--primary-soft); color: #7C2D12; border-color: var(--primary); }
+    .turn-banner.urgent-turn { background: var(--red-soft); color: #7F1D1D; border-color: var(--red); }
+
+    /* Player Collection Boards */
+    .players-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .player-card {
+      background: #FFFFFF;
+      border: 2px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 14px;
+    }
+
+    .player-card.active {
+      border-color: var(--primary);
+      background: #FFFBF5;
+    }
+
+    .player-card.danger {
+      border-color: var(--red);
+      background: #FFF5F5;
+    }
+
+    .player-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .player-name {
+      font-weight: 900;
+      font-size: var(--fs-base);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .badge {
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: var(--fs-xs);
+      font-weight: 800;
+      background: #E7E5E4;
+      color: var(--ink);
+      white-space: nowrap;
+    }
+
+    .badge-danger {
+      background: var(--red-soft);
+      color: var(--red);
+      border: 1.5px solid var(--red);
+    }
+
+    .collection-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .pet-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: 10px;
+      font-size: var(--fs-xs);
+      font-weight: 800;
+      background: #F5F5F4;
+      border: 1.5px solid var(--border-strong);
+      color: var(--ink);
+    }
+
+    .pet-chip.warn-2 { background: #FEF3C7; border-color: #D97706; color: #78350F; }
+    .pet-chip.warn-3 { background: var(--red-soft); border-color: var(--red); color: #7F1D1D; }
+
+    /* Pet Hand Grid */
+    .pet-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    body.font-xl .pet-grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+
+    .pet-btn {
+      background: #FFFFFF;
+      border: 2.5px solid var(--border-strong);
+      border-radius: 14px;
+      padding: 12px 10px;
+      font-family: inherit;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      text-align: center;
+      transition: transform 0.1s, border-color 0.15s, background 0.15s;
+    }
+
+    .pet-btn:active:not(:disabled) { transform: scale(0.97); }
+    .pet-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .pet-btn.selected {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+      box-shadow: 0 0 0 3px rgba(234, 88, 12, 0.25);
+    }
+
+    .pet-btn-name {
+      font-weight: 900;
+      font-size: var(--fs-base);
+      color: var(--ink);
+      line-height: 1.2;
+    }
+
+    .pet-btn-count {
+      font-size: var(--fs-xs);
+      font-weight: 800;
+      color: var(--primary-dark);
+      background: var(--primary-soft);
+      padding: 2px 10px;
+      border-radius: 999px;
+    }
+
+    /* Active Offer Box */
+    .offer-box {
+      background: #FFFBEB;
+      border: 3px solid var(--primary);
+      border-radius: 18px;
+      padding: 18px 16px;
+      text-align: center;
+    }
+
+    .offer-claim-card {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      background: #FFFFFF;
+      border: 2.5px solid var(--border-strong);
+      border-radius: 16px;
+      padding: 14px 24px;
+      margin: 12px 0;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+    }
+
+    /* Step Wizard for Sending / Passing */
+    .step-box {
+      background: #FFFFFF;
+      border: 2.5px solid var(--primary);
+      border-radius: 16px;
+      padding: 16px;
+    }
+
+    .target-btn-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin: 10px 0 14px;
+    }
+
+    .target-pill {
+      width: 100%;
+      min-height: 52px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      border: 2px solid var(--border-strong);
+      background: #FFFFFF;
+      color: var(--ink);
+      font-family: inherit;
+      font-size: var(--fs-base);
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .target-pill.selected {
+      background: var(--blue-soft);
+      border-color: var(--blue);
+      color: #1E3A8A;
+    }
+
+    .log-strip {
+      background: #292524;
+      color: #F5F5F4;
+      border-radius: 14px;
+      padding: 12px 14px;
+      font-size: var(--fs-sm);
+    }
+
+    .log-strip-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 6px;
+      color: #FDE68A;
+      font-weight: 800;
+      font-size: var(--fs-xs);
+    }
+
+    .info-note {
+      background: var(--primary-soft);
+      border: 1.5px solid #FB923C;
+      border-radius: 12px;
+      padding: 12px;
+      font-size: var(--fs-sm);
+      color: #7C2D12;
+      font-weight: 700;
+    }
+
+    .divider { height: 1.5px; background: var(--border); margin: 14px 0; }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(28, 25, 23, 0.72);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-box {
+      width: 100%;
+      max-width: 450px;
+      max-height: 88dvh;
+      overflow-y: auto;
+      background: #FFFFFF;
+      border: 3px solid var(--primary);
+      border-radius: 20px;
+      padding: 20px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+    }
+
+    .modal-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    .toast {
+      position: fixed;
+      top: 70px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 120;
+      background: #1C1917;
+      color: #FDE68A;
+      padding: 12px 18px;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: var(--fs-sm);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+      max-width: 92vw;
+      text-align: center;
+    }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="top-bar">
+      <div class="top-title" id="topTitle">🐾 萌寵四重奏</div>
+      <div class="top-controls">
+        <button type="button" class="icon-btn" id="btnLang">EN</button>
+        <button type="button" class="icon-btn" id="btnFont">特大</button>
+        <button type="button" class="icon-btn active" id="btnSound">🔊</button>
+        <button type="button" class="icon-btn" id="btnRules">?</button>
+      </div>
+    </header>
+    <main class="main-view" id="mainView"></main>
+  </div>
+
+  <div class="modal-backdrop hidden" id="modalBackdrop">
+    <div class="modal-box" id="modalBox"></div>
+  </div>
+  <div class="toast hidden" id="toastEl"></div>
+
+  <script>
+    'use strict';
+
+    // ==================== 8 CUTE ANIMALS WITH CUSTOM KAWAII SVGS ====================
+    const PETS = [
+      {
+        id: 'bunny', tc: '兔仔', en: 'Bunny', bg: '#FCE7F3',
+        svg: `<svg viewBox="0 0 64 64" width="54" height="54"><ellipse cx="23" cy="18" rx="6" ry="15" fill="#F9A8D4" stroke="#3F2E26" stroke-width="2.5"/><ellipse cx="41" cy="18" rx="6" ry="15" fill="#F9A8D4" stroke="#3F2E26" stroke-width="2.5"/><ellipse cx="23" cy="19" rx="3" ry="9" fill="#FBCFE8"/><ellipse cx="41" cy="19" rx="3" ry="9" fill="#FBCFE8"/><circle cx="32" cy="40" r="18" fill="#FFF1F2" stroke="#3F2E26" stroke-width="2.5"/><circle cx="25" cy="38" r="2.8" fill="#1C1917"/><circle cx="39" cy="38" r="2.8" fill="#1C1917"/><ellipse cx="20" cy="43" rx="3.5" ry="2" fill="#FDA4AF"/><ellipse cx="44" cy="43" rx="3.5" ry="2" fill="#FDA4AF"/><polygon points="32,41 29,44 35,44" fill="#F43F5E"/><path d="M28 47 Q32 50 36 47" fill="none" stroke="#3F2E26" stroke-width="2.2" stroke-linecap="round"/></svg>`
+      },
+      {
+        id: 'hamster', tc: '倉鼠', en: 'Hamster', bg: '#FEF3C7',
+        svg: `<svg viewBox="0 0 64 64" width="54" height="54"><circle cx="17" cy="21" r="7" fill="#F59E0B" stroke="#3F2E26" stroke-width="2.5"/><circle cx="47" cy="21" r="7" fill="#F59E0B" stroke="#3F2E26" stroke-width="2.5"/><circle cx="17" cy="21" r="3.5" fill="#FDE68A"/><circle cx="47" cy="21" r="3.5" fill="#FDE68A"/><ellipse cx="32" cy="38" rx="22" ry="18" fill="#FBBF24" stroke="#3F2E26" stroke-width="2.5"/><ellipse cx="32" cy="43" rx="14" ry="11" fill="#FFFBEB"/><circle cx="24" cy="35" r="2.8" fill="#1C1917"/><circle cx="40" cy="35" r="2.8" fill="#1C1917"/><circle cx="16" cy="42" r="4.5" fill="#FCA5A5" opacity="0.8"/><circle cx="48" cy="42" r="4.5" fill="#FCA5A5" opacity="0.8"/><ellipse cx="32" cy="39" rx="2.5" ry="2" fill="#F43F5E"/><path d="M29 44 Q32 47 35 44" fill="none" stroke="#3F2E26" stroke-width="2.2" stroke-linecap="round"/></svg>`
+      },
+      {
+        id: 'dog', tc: '狗仔', en: 'Dog', bg: '#FFEDD5',
+        svg: `<svg viewBox="0 0 64 64" width="54" height="54"><ellipse cx="14" cy="33" rx="7" ry="14" transform="rotate(14 14 33)" fill="#92400E" stroke="#3F2E26" stroke-width="2.5"/><ellipse cx="50" cy="33" rx="7" ry="14" transform="rotate(-14 50 33)" fill="#92400E" stroke="#3F2E26" stroke-width="2.5"/><circle cx="32" cy="35" r="19" fill="#FDBA74" stroke="#3F2E26" stroke-width="2.5"/><ellipse cx="32" cy="42" rx="11" ry="8" fill="#FFF7ED"/><circle cx="25" cy="31" r="2.8" fill="#1C1917"/><circle cx="39" cy="31" r="2.8" fill="#1C1917"/><ellipse cx="32" cy="38" rx="4" ry="3" fill="#292524"/><path d="M27 44 Q32 48 37 44" fill="none" stroke="#3F2E26" stroke-width="2.2" stroke-linecap="round"/><ellipse cx="32" cy="47" rx="3" ry="3.5" fill="#FB7185"/></svg>`
+      },
+      {
+        id: 'cat', tc: '貓咪', en: 'Cat', bg: '#E0E7FF',
+        svg: `<svg viewBox="0 0 64 64" width="54" height="54"><polygon points="15,30 17,11 30,22" fill="#A5B4FC" stroke="#3F2E26" stroke-width="2.5" stroke-linejoin="round"/><polygon points="49,30 47,11 34,22" fill="#A5B4FC" stroke="#3F2E26" stroke-width="2.5" stroke-linejoin="round"/><ellipse cx="32" cy="39" rx="20" ry="17" fill="#C7D2FE" stroke="#3F2E26" stroke-width="2.5"/><circle cx="24" cy="36" r="2.8" fill="#1C1917"/><circle cx="40" cy="36" r="2.8" fill="#1C1917"/><polygon points="32,39 29,42 35,42" fill="#F43F5E"/><path d="M27 45 Q30 48 32 44 Q34 48 37 45" fill="none" stroke="#3F2E26" stroke-width="2.2" stroke-linecap="round"/><line x1="10" y1="38" x2="18" y2="39" stroke="#3F2E26" stroke-width="2"/><line x1="10" y1="44" x2="18" y2="43" stroke="#3F2E26" stroke-width="2"/><line x1="46" y1="39" x2="54" y2="38" stroke="#3F2E26" stroke-width="2"/><line x1="46" y1="43" x2="54" y2="44" stroke="#3F2E26" stroke-width="2"/></svg>`
+      },
+      {
+        id: 'kiwi', tc: '奇異鳥', en: 'Kiwi Bird', bg: '#DCFCE7',
+        svg: `<svg viewBox="0 0 64 64" width="54" height="54"><path d="M18 35 L4 44 L19 41 Z" fill="#FDE68A" stroke="#3F2E26" stroke-width="2.3" stroke-linejoin="round"/><ellipse cx="36" cy="37" rx="19" ry="16" fill="#92400E" stroke="#3F2E26" stroke-width="2.5"/><ellipse cx="26" cy="33" rx="10" ry="9" fill="#B45309"/><circle cx="23" cy="32" r="2.8" fill="#1C1917"/><circle cx="24" cy="31" r="1" fill="#FFFFFF"/><circle cx="27" cy="37" r="2.5" fill="#FDA4AF"/><line x1="32" y1="53" x2="30" y2="60" stroke="#3F2E26" stroke-width="2.5" stroke-linecap="round"/><line x1="42" y1="53" x2="44" y2="60" stroke="#3F2E26" stroke-width="2.5" stroke-linecap="round"/></svg>`
+      },
+      {
+        id: 'shark', tc: '鯊魚', en: 'Shark', bg: '#DBEAFE',
+        svg: `<svg viewBox="0 0 64 64" width="54" height="54"><path d="M27 18 Q32 5 39 18" fill="#60A5FA" stroke="#1E3A8A" stroke-width="2.5"/><ellipse cx="32" cy="37" rx="22" ry="17" fill="#60A5FA" stroke="#1E3A8A" stroke-width="2.5"/><ellipse cx="32" cy="44" rx="17" ry="10" fill="#EFF6FF"/><circle cx="23" cy="33" r="3" fill="#1E293B"/><circle cx="41" cy="33" r="3" fill="#1E293B"/><ellipse cx="18" cy="38" rx="3" ry="1.8" fill="#FDA4AF"/><ellipse cx="46" cy="38" rx="3" ry="1.8" fill="#FDA4AF"/><path d="M22 43 Q32 50 42 43" fill="none" stroke="#1E3A8A" stroke-width="2.2" stroke-linecap="round"/><polygon points="26,44 28,47 30,44" fill="#FFFFFF" stroke="#1E3A8A" stroke-width="1"/><polygon points="34,44 36,47 38,44" fill="#FFFFFF" stroke="#1E3A8A" stroke-width="1"/></svg>`
+      },
+      {
+        id: 'otter', tc: '水獺', en: 'Otter', bg: '#CCFBF1',
+        svg: `<svg viewBox="0 0 64 64" width="54" height="54"><circle cx="15" cy="24" r="6" fill="#78350F" stroke="#3F2E26" stroke-width="2.5"/><circle cx="49" cy="24" r="6" fill="#78350F" stroke="#3F2E26" stroke-width="2.5"/><ellipse cx="32" cy="37" rx="21" ry="17" fill="#92400E" stroke="#3F2E26" stroke-width="2.5"/><ellipse cx="32" cy="42" rx="15" ry="11" fill="#FEF3C7"/><circle cx="24" cy="33" r="2.8" fill="#1C1917"/><circle cx="40" cy="33" r="2.8" fill="#1C1917"/><ellipse cx="32" cy="38" rx="4.5" ry="3.2" fill="#292524"/><path d="M27 44 Q32 48 37 44" fill="none" stroke="#3F2E26" stroke-width="2.2" stroke-linecap="round"/></svg>`
+      },
+      {
+        id: 'albatross', tc: '信天翁', en: 'Albatross', bg: '#E0F2FE',
+        svg: `<svg viewBox="0 0 64 64" width="54" height="54"><path d="M6 34 Q16 20 26 32" fill="#475569" stroke="#1E293B" stroke-width="2.5"/><path d="M58 34 Q48 20 38 32" fill="#475569" stroke="#1E293B" stroke-width="2.5"/><circle cx="32" cy="36" r="17" fill="#FFFFFF" stroke="#1E293B" stroke-width="2.5"/><circle cx="25" cy="32" r="2.8" fill="#1E293B"/><circle cx="39" cy="32" r="2.8" fill="#1E293B"/><ellipse cx="20" cy="37" rx="3" ry="1.8" fill="#FDA4AF"/><ellipse cx="44" cy="37" rx="3" ry="1.8" fill="#FDA4AF"/><path d="M26 38 Q32 47 38 38 Z" fill="#FB923C" stroke="#1E293B" stroke-width="2.2" stroke-linejoin="round"/></svg>`
+      }
+    ];
+
+    function petObj(id) { return PETS.find(p => p.id === id) || PETS[0]; }
+    function petName(id) { const p = petObj(id); return app.lang === 'tc' ? p.tc : p.en; }
+
+    // ==================== BILINGUAL DICTIONARY ====================
+    const I18N = {
+      tc: {
+        appTitle: '萌寵四重奏',
+        appSub: '8 款萌寵吹牛派對遊戲 · 誰先集齊 4 隻相同寵物就贏！（支援 3–6 人與 Discord 語音）',
+        langBtn: 'EN',
+        fontNormal: '特大',
+        fontXL: '大字',
+        yourName: '你的暱稱',
+        namePlaceholder: '例如：阿明',
+        onlineTitle: '線上開房（與朋友 Discord 語音玩）',
+        createRoom: '建立線上房間（做房主）',
+        joinRoomLabel: '輸入 4 位數房號加入',
+        joinPlaceholder: '例如：P9K2',
+        joinRoom: '加入朋友房間',
+        soloTitle: '單機即時試玩（與電腦對戰）',
+        soloDesc: '立刻體驗 4–5 人吹牛傳牌，一分鐘上手！',
+        playersUnit: '人',
+        startSolo: '開始單機對戰',
+        lobbyTitle: '線上房間等候室',
+        roomCodeLabel: '房間號碼（告訴 Discord 朋友）',
+        copyLink: '複製邀請連結',
+        copyCode: '複製房號',
+        copied: '已複製到剪貼簿！',
+        leaveRoom: '離開房間',
+        hostTag: '房主',
+        youTag: '你',
+        waitingHost: '等待房主開始遊戲…',
+        fillBots: '用電腦補滿至 4 人並開始',
+        startOnline: '開始遊戲',
+        needPlayers: '至少需要 3 人（4–5 人最好玩，亦可先補電腦試玩）',
+        connecting: '正在連接 P2P 伺服器…',
+        connFailed: '連線失敗，請檢查房號或改試單機模式。',
+        hostLeft: '房主已離線，房間已結束。',
+        // Game UI
+        yourTurnOffer: '輪到你送出一隻寵物！',
+        yourTurnRespond: '有人塞了一張牌給你！',
+        waitingOther: (n) => `等待 ${n} 行動…`,
+        handCount: (n) => `手牌 ${n} 張`,
+        emptyTable: '枱面暫無寵物',
+        danger3: '差 1 隻就贏！',
+        step1Title: '步驟 1：從手牌選 1 隻要送出的寵物',
+        step2Title: '步驟 2：選你要塞給哪位朋友',
+        step3Title: '步驟 3：你要宣稱牠是什麼？（可講真話或吹牛！）',
+        sendCardBtn: (to, claim) => `暗中遞給 ${to}，宣稱是「${claim}」`,
+        cancelBtn: '重新選擇',
+        offerHeader: (from) => `${from} 遞給你一張暗牌，並聲稱這是：`,
+        seenNote: (n) => `這張牌已傳過 ${n} 人`,
+        btnTrue: '我相信（係真嘅！）',
+        btnFalse: '我唔信（講大話！）',
+        btnPeekPass: '偷看這張牌，轉交給別人',
+        mustGuessNote: '其他人都看過這張牌了，你必須猜「真」或「假」！',
+        peekTitle: '你偷看到了！這張牌其實是：',
+        passTargetTitle: '選下一位未看過此牌的朋友',
+        passClaimTitle: '你要向他宣稱這是什麼寵物？',
+        confirmPassBtn: (to, claim) => `轉交給 ${to}，宣稱是「${claim}」`,
+        latestLog: '最新戰況',
+        viewAllLog: '全部紀錄',
+        fullLogTitle: '完整戰況紀錄',
+        close: '關閉',
+        backHome: '返回主頁',
+        playAgain: '再玩一局',
+        gameOverTitle: '勝負已分！',
+        winnerBanner: (names, reason) => `🏆 ${names} 勝出！（${reason}）`,
+        reason4Same: (pet) => `集齊 4 隻「${pet}」`,
+        reasonMost: '手牌已經出完，枱面上同款寵物最多',
+        rulesTitle: '一分鐘學會《萌寵四重奏》',
+        rulesHtml: `
+          <h3>1. 目標：最先集齊 4 隻相同寵物！</h3>
+          <p>全副牌共 64 張（8 款可愛動物各 8 張）。誰最先在自己面前集齊 4 隻相同的寵物，誰就勝出。</p>
+          <div class="divider"></div>
+          <h3>2. 輪到你送牌</h3>
+          <p>選 1 張手牌暗中遞給任何一位朋友，並宣稱牠是什麼動物。你可以<strong>講真話</strong>，也可以<strong>吹牛</strong>。</p>
+          <div class="divider"></div>
+          <h3>3. 收到牌時的兩個選擇</h3>
+          <p><strong>選擇 A（猜真假）：</strong>猜中的話，<strong>你</strong>收下這隻寵物；猜錯的話，<strong>送牌的人</strong>收下。下一回合由猜輸的一方送牌。</p>
+          <p><strong>選擇 B（偷看轉交）：</strong>偷看真實動物後，轉給還沒看過的朋友，並重新宣稱牠是什麼（最後一位不能再轉交，必須猜真假）。</p>
+          <div class="divider"></div>
+          <h3>4. 手牌出完怎麼辦？</h3>
+          <p>輪到送牌的人沒有手牌時，由下一位有手牌的人送牌。如果所有人都沒有手牌，枱面上同款寵物最多的人勝出（數目相同時，再比較寵物總數）。</p>
+        `,
+        logStart: (n) => `牌局開始（${n} 人局）！每人已發好可愛寵物牌。`,
+        logOffer: (a, b, pet) => `${a} 遞了一張暗牌給 ${b}，聲稱是「${pet}」。`,
+        logPass: (a, b, pet) => `${a} 偷看後把牌轉交給 ${b}，聲稱是「${pet}」。`,
+        logCorrect: (guesser, sender, real) => `🎉 ${guesser} 猜中了（真相是「${real}」）！${guesser} 贏得這隻寵物！`,
+        logWrong: (guesser, sender, real) => `😱 ${guesser} 猜錯了（真相是「${real}」）！${sender} 贏得這隻寵物！`,
+        botNames: ['阿強', '瑪麗', '老陳', '阿文', '佩佩']
+      },
+      en: {
+        appTitle: 'Pet Quartet',
+        appSub: 'Cute 8-Pet Bluffing Card Game · First to collect 4 of the same pet wins! (3–6P + Discord)',
+        langBtn: '繁體',
+        fontNormal: 'A++',
+        fontXL: 'A+',
+        yourName: 'Your Nickname',
+        namePlaceholder: 'e.g. Alex',
+        onlineTitle: 'Online Room (Play over Discord Voice)',
+        createRoom: 'Create Online Room (Host)',
+        joinRoomLabel: 'Enter 4-Letter Room Code',
+        joinPlaceholder: 'e.g. P9K2',
+        joinRoom: 'Join Friend’s Room',
+        soloTitle: 'Instant Solo Mode (vs AI Bots)',
+        soloDesc: 'Try 4–5 player bluffing right now — learn in 1 minute!',
+        playersUnit: 'P',
+        startSolo: 'Start Solo Match',
+        lobbyTitle: 'Online Room Lobby',
+        roomCodeLabel: 'Room Code (Share on Discord)',
+        copyLink: 'Copy Invite Link',
+        copyCode: 'Copy Code',
+        copied: 'Copied to clipboard!',
+        leaveRoom: 'Leave Room',
+        hostTag: 'Host',
+        youTag: 'You',
+        waitingHost: 'Waiting for Host to start…',
+        fillBots: 'Fill to 4 Players with Bots & Start',
+        startOnline: 'Start Match',
+        needPlayers: 'Need at least 3 players (4–5 is best, or fill with bots below)',
+        connecting: 'Connecting to P2P broker…',
+        connFailed: 'Connection failed. Check the room code or try Solo Mode.',
+        hostLeft: 'Host disconnected. Room closed.',
+        yourTurnOffer: 'Your turn to pass a pet!',
+        yourTurnRespond: 'Someone passed you a mystery card!',
+        waitingOther: (n) => `Waiting for ${n}…`,
+        handCount: (n) => `${n} in hand`,
+        emptyTable: 'No pets collected yet',
+        danger3: '1 away from winning!',
+        step1Title: 'Step 1: Pick 1 pet from your hand to pass',
+        step2Title: 'Step 2: Pick who to pass it to',
+        step3Title: 'Step 3: What pet do you CLAIM it is? (Truth or Bluff!)',
+        sendCardBtn: (to, claim) => `Pass to ${to}, claiming "${claim}"`,
+        cancelBtn: 'Reset Choice',
+        offerHeader: (from) => `${from} slid you a face-down card and claims it is:`,
+        seenNote: (n) => `Seen by ${n} player(s) so far`,
+        btnTrue: 'True! (I Believe You)',
+        btnFalse: 'Bluff! (You’re Lying!)',
+        btnPeekPass: 'Peek & Pass to Someone Else',
+        mustGuessNote: 'Everyone else has seen this card — you MUST call True or Bluff!',
+        peekTitle: 'You peeked! The real pet is:',
+        passTargetTitle: 'Pick a player who hasn’t seen this card yet',
+        passClaimTitle: 'What pet will you claim it is?',
+        confirmPassBtn: (to, claim) => `Pass to ${to}, claiming "${claim}"`,
+        latestLog: 'Latest Action',
+        viewAllLog: 'Full Log',
+        fullLogTitle: 'Complete Action Log',
+        close: 'Close',
+        backHome: 'Back to Home',
+        playAgain: 'Play Again',
+        gameOverTitle: 'We have a winner!',
+        winnerBanner: (names, reason) => `🏆 ${names} won! (${reason})`,
+        reason4Same: (pet) => `Collected 4 "${pet}" cards`,
+        reasonMost: 'All hands are empty and this is the biggest set on the table',
+        rulesTitle: 'How to Play "Pet Quartet" in 1 Minute',
+        rulesHtml: `
+          <h3>1. Goal: Be First to Collect 4 of the Same Pet!</h3>
+          <p>64 cards total (8 cute animals × 8 each). The first player with 4 of the same pet face-up wins.</p>
+          <div class="divider"></div>
+          <h3>2. Pass a Mystery Pet</h3>
+          <p>Pick 1 card from your hand, pass it face-down to any player, and name an animal. Tell the <strong>truth</strong> or <strong>bluff</strong>.</p>
+          <div class="divider"></div>
+          <h3>3. Two Ways to Respond</h3>
+          <p><strong>Option A (Guess):</strong> Guess right and <strong>you</strong> keep the pet; guess wrong and the <strong>sender</strong> keeps it. Whoever lost the guess sends next.</p>
+          <p><strong>Option B (Peek & Pass):</strong> Peek at the real card, then pass it to someone who hasn't seen it, with a new or same claim. The last player must guess.</p>
+          <div class="divider"></div>
+          <h3>4. Empty Hands</h3>
+          <p>If the sender has no cards, the next player with cards sends. If nobody has cards, the biggest set wins (total pets breaks ties).</p>
+        `,
+        logStart: (n) => `Match started (${n} players)! All 64 pet cards dealt.`,
+        logOffer: (a, b, pet) => `${a} passed a card to ${b}, claiming "${pet}".`,
+        logPass: (a, b, pet) => `${a} peeked and passed it to ${b}, claiming "${pet}".`,
+        logCorrect: (guesser, sender, real) => `🎉 ${guesser} guessed RIGHT (it was ${real})! ${guesser} wins the pet!`,
+        logWrong: (guesser, sender, real) => `😱 ${guesser} guessed WRONG (it was ${real})! ${sender} wins the pet!`,
+        botNames: ['Alex', 'Maya', 'Sam', 'Leo', 'Chloe']
+      }
+    };
+
+    // ==================== AUDIO SYNTH ====================
+    const SFX = {
+      ctx: null,
+      enabled: true,
+      init() {
+        if (!this.ctx && (window.AudioContext || window.webkitAudioContext)) {
+          this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+      },
+      play(type) {
+        if (!this.enabled) return;
+        try {
+          this.init();
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          if (type === 'good') {
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(520, now);
+            osc.frequency.exponentialRampToValueAtTime(880, now + 0.16);
+          } else if (type === 'bad') {
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(260, now);
+            osc.frequency.exponentialRampToValueAtTime(110, now + 0.22);
+          } else {
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(440, now);
+            osc.frequency.exponentialRampToValueAtTime(580, now + 0.09);
+          }
+          gain.gain.setValueAtTime(0.16, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.23);
+        } catch (e) {}
+      }
+    };
+
+    // ==================== STATE ====================
+    const app = {
+      lang: 'tc',
+      fontXL: false,
+      screen: 'home',
+      mode: 'solo',
+      playerName: '',
+      soloCount: 4,
+      myPlayerId: 'p0',
+      // Draft selections for sending / passing
+      draftCardPet: null,
+      draftTargetId: null,
+      draftClaimPet: null,
+      // PeerJS
+      peer: null,
+      roomCode: '',
+      hostConn: null,
+      clientConns: {},
+      lobbyPlayers: [],
+      statusMsg: '',
+      game: null,
+      botTimer: null
+    };
+
+    function t(key, ...args) {
+      const val = I18N[app.lang][key];
+      return typeof val === 'function' ? val(...args) : val;
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toastEl');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(el._timer);
+      el._timer = setTimeout(() => el.classList.add('hidden'), 2400);
+    }
+
+    function copyText(text) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast(t('copied'))).catch(() => fallbackCopy(text));
+      } else fallbackCopy(text);
+    }
+
+    function fallbackCopy(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); showToast(t('copied')); } catch (e) {}
+      document.body.removeChild(ta);
+    }
+
+    function shuffle(arr) {
+      const a = arr.slice();
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    // ==================== GAME ENGINE ====================
+    function pushLog(g, key, params = {}) {
+      g.logs.unshift({ key, params });
+      if (g.logs.length > 40) g.logs.pop();
+    }
+
+    function formatLog(l) {
+      const p = l.params || {};
+      if (l.key === 'logStart') return t('logStart', p.n);
+      if (l.key === 'logOffer') return t('logOffer', p.a, p.b, petName(p.pet));
+      if (l.key === 'logPass') return t('logPass', p.a, p.b, petName(p.pet));
+      if (l.key === 'logCorrect') return t('logCorrect', p.guesser, p.sender, petName(p.real));
+      if (l.key === 'logWrong') return t('logWrong', p.guesser, p.sender, petName(p.real));
+      return '';
+    }
+
+    function startNewMatch(playerSpecs) {
+      clearTimeout(app.botTimer);
+      let deck = [];
+      PETS.forEach(pet => {
+        for (let i = 0; i < 8; i++) deck.push(pet.id);
+      });
+      deck = shuffle(deck);
+
+      const players = playerSpecs.map(s => ({
+        id: s.id,
+        name: s.name,
+        isBot: !!s.isBot,
+        hand: [],
+        collected: {} // petId -> count
+      }));
+
+      // Deal all 64 cards evenly
+      deck.forEach((petId, i) => {
+        players[i % players.length].hand.push(petId);
+      });
+
+      const g = {
+        players,
+        turnPlayerId: players[0].id,
+        offer: null, // { card, claim, fromId, toId, seenIds: [], peeked: false }
+        result: null, // { names, ids, reasonKey, petId }
+        logs: []
+      };
+      pushLog(g, 'logStart', { n: players.length });
+
+      app.game = g;
+      app.screen = 'game';
+      resetDraft();
+      syncAndRender();
+    }
+
+    function resetDraft() {
+      app.draftCardPet = null;
+      app.draftTargetId = null;
+      app.draftClaimPet = null;
+    }
+
+    function getEligiblePassTargets(g) {
+      if (!g.offer) return [];
+      return g.players.filter(p => p.id !== g.offer.toId && !g.offer.seenIds.includes(p.id));
+    }
+
+    function handleStartOffer(g, fromId, petId, targetId, claimPet) {
+      if (g.result || g.offer || g.turnPlayerId !== fromId) return;
+      const fromP = g.players.find(p => p.id === fromId);
+      const toP = g.players.find(p => p.id === targetId);
+      if (!fromP || !toP || fromId === targetId) return;
+      const idx = fromP.hand.indexOf(petId);
+      if (idx === -1) return;
+
+      fromP.hand.splice(idx, 1);
+      g.offer = {
+        card: petId,
+        claim: claimPet,
+        fromId,
+        toId: targetId,
+        seenIds: [fromId],
+        peeked: false
+      };
+      pushLog(g, 'logOffer', { a: fromP.name, b: toP.name, pet: claimPet });
+      SFX.play('card');
+    }
+
+    function handlePeek(g, playerId) {
+      if (!g.offer || g.offer.toId !== playerId || g.offer.peeked) return;
+      if (getEligiblePassTargets(g).length === 0) return;
+      g.offer.peeked = true;
+      SFX.play('card');
+    }
+
+    function handlePassOn(g, playerId, nextTargetId, newClaim) {
+      if (!g.offer || g.offer.toId !== playerId || !g.offer.peeked) return;
+      const eligible = getEligiblePassTargets(g);
+      const nextP = eligible.find(p => p.id === nextTargetId);
+      if (!nextP) return;
+      const curP = g.players.find(p => p.id === playerId);
+      g.offer.seenIds.push(playerId);
+      g.offer.fromId = playerId;
+      g.offer.toId = nextTargetId;
+      g.offer.claim = newClaim;
+      g.offer.peeked = false;
+      pushLog(g, 'logPass', { a: curP.name, b: nextP.name, pet: newClaim });
+      SFX.play('card');
+    }
+
+    function handleGuess(g, playerId, believeTrue) {
+      if (!g.offer || g.offer.toId !== playerId || g.offer.peeked) return;
+      const offer = g.offer;
+      const sender = g.players.find(p => p.id === offer.fromId);
+      const receiver = g.players.find(p => p.id === offer.toId);
+      const isActuallyTrue = offer.card === offer.claim;
+      const guessedCorrectly = (believeTrue === isActuallyTrue);
+
+      // 猜贏的一方取得寵物，猜輸的一方下一回合送牌
+      const winner = guessedCorrectly ? receiver : sender;
+      const loser = guessedCorrectly ? sender : receiver;
+      winner.collected[offer.card] = (winner.collected[offer.card] || 0) + 1;
+
+      if (guessedCorrectly) {
+        pushLog(g, 'logCorrect', { guesser: receiver.name, sender: sender.name, real: offer.card });
+        SFX.play('good');
+      } else {
+        pushLog(g, 'logWrong', { guesser: receiver.name, sender: sender.name, real: offer.card });
+        SFX.play('bad');
+      }
+
+      g.offer = null;
+
+      if (winner.collected[offer.card] >= 4) {
+        g.result = { names: winner.name, ids: [winner.id], reasonKey: 'reason4Same', petId: offer.card };
+        return;
+      }
+      startNextTurn(g, loser.id);
+    }
+
+    // 由指定玩家送牌；沒有手牌就順延。所有人都沒有手牌時結算。
+    function startNextTurn(g, playerId) {
+      const start = g.players.findIndex(p => p.id === playerId);
+      for (let step = 0; step < g.players.length; step++) {
+        const p = g.players[(start + step) % g.players.length];
+        if (p.hand.length > 0) { g.turnPlayerId = p.id; return; }
+      }
+      g.result = biggestSetResult(g.players);
+    }
+
+    // 比較同款寵物最多的數目，再比較寵物總數；仍然相同就並列勝出。
+    function biggestSetResult(players) {
+      const score = p => {
+        const counts = Object.values(p.collected);
+        return Math.max(0, ...counts) * 100 + counts.reduce((a, b) => a + b, 0);
+      };
+      const best = Math.max(...players.map(score));
+      const top = players.filter(p => score(p) === best);
+      return { names: top.map(p => p.name).join('、'), ids: top.map(p => p.id), reasonKey: 'reasonMost', petId: null };
+    }
+
+    // ==================== AI BOTS ====================
+    function scheduleBot() {
+      clearTimeout(app.botTimer);
+      if (app.mode === 'client' || !app.game || app.game.result) return;
+      const g = app.game;
+
+      if (g.offer) {
+        const recv = g.players.find(p => p.id === g.offer.toId);
+        if (recv && recv.isBot) {
+          app.botTimer = setTimeout(() => {
+            const eligible = getEligiblePassTargets(g);
+            const curCount = recv.collected[g.offer.claim] || 0;
+            // Bot decides to pass on ~35% of the time if possible
+            if (eligible.length > 0 && Math.random() < (curCount >= 2 ? 0.15 : 0.3)) {
+              handlePeek(g, recv.id);
+              const nextTgt = eligible[Math.floor(Math.random() * eligible.length)];
+              const lie = Math.random() < 0.5;
+              const claim = lie ? PETS[Math.floor(Math.random() * PETS.length)].id : g.offer.card;
+              handlePassOn(g, recv.id, nextTgt.id, claim);
+            } else {
+              const believe = Math.random() < 0.5;
+              handleGuess(g, recv.id, believe);
+            }
+            syncAndRender();
+          }, 1150);
+        }
+        return;
+      }
+
+      const actor = g.players.find(p => p.id === g.turnPlayerId);
+      if (actor && actor.isBot) {
+        app.botTimer = setTimeout(() => {
+          if (actor.hand.length === 0) return;
+          const card = pickBotCard(actor);
+          const others = g.players.filter(p => p.id !== actor.id);
+          const tgt = others[Math.floor(Math.random() * others.length)];
+          const bluff = Math.random() < 0.5;
+          const claim = bluff ? PETS[Math.floor(Math.random() * PETS.length)].id : card;
+          handleStartOffer(g, actor.id, card, tgt.id, claim);
+          syncAndRender();
+        }, 1050);
+      }
+    }
+
+    // 電腦優先送出自己收集得最多的寵物，爭取湊齊 4 隻。
+    function pickBotCard(actor) {
+      const have = id => actor.collected[id] || 0;
+      const best = Math.max(...actor.hand.map(have));
+      const choices = actor.hand.filter(id => have(id) === best);
+      return choices[Math.floor(Math.random() * choices.length)];
+    }
+
+    // ==================== PEERJS ONLINE MULTIPLAYER ====================
+    const ROOM_PREFIX = 'pet-quartet-v1-';
+
+    function makeRoomCode() {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let out = '';
+      for (let i = 0; i < 4; i++) out += chars[Math.floor(Math.random() * chars.length)];
+      return out;
+    }
+
+    function sanitizeState(g, viewerId) {
+      let offerView = null;
+      if (g.offer) {
+        offerView = {
+          claim: g.offer.claim,
+          fromId: g.offer.fromId,
+          toId: g.offer.toId,
+          seenIds: g.offer.seenIds,
+          peeked: g.offer.peeked,
+          // Only reveal real card to receiver after they peeked
+          card: (g.offer.toId === viewerId && g.offer.peeked) ? g.offer.card : null
+        };
+      }
+      return {
+        turnPlayerId: g.turnPlayerId,
+        offer: offerView,
+        result: g.result,
+        logs: g.logs,
+        players: g.players.map(p => ({
+          id: p.id,
+          name: p.name,
+          isBot: p.isBot,
+          collected: p.collected,
+          handCount: p.hand.length,
+          hand: p.id === viewerId ? p.hand : []
+        }))
+      };
+    }
+
+    function broadcastLobby() {
+      if (app.mode !== 'host') return;
+      Object.values(app.clientConns).forEach(c => {
+        try { if (c.open) c.send({ type: 'LOBBY', players: app.lobbyPlayers, roomCode: app.roomCode }); } catch (e) {}
+      });
+    }
+
+    function broadcastGame() {
+      if (app.mode !== 'host' || !app.game) return;
+      Object.entries(app.clientConns).forEach(([pid, c]) => {
+        try { if (c.open) c.send({ type: 'STATE', state: sanitizeState(app.game, pid) }); } catch (e) {}
+      });
+    }
+
+    function syncAndRender() {
+      if (app.mode === 'host') broadcastGame();
+      render();
+      scheduleBot();
+    }
+
+    function startHostRoom() {
+      const name = getPlayerName();
+      if (typeof Peer === 'undefined') { showToast(t('connFailed')); return; }
+      cleanupPeer();
+      app.mode = 'host';
+      app.roomCode = makeRoomCode();
+      app.myPlayerId = 'host';
+      app.lobbyPlayers = [{ id: 'host', name, isHost: true, isBot: false }];
+      app.statusMsg = t('connecting');
+      app.screen = 'lobby';
+      render();
+
+      try {
+        app.peer = new Peer(ROOM_PREFIX + app.roomCode);
+        app.peer.on('open', () => { app.statusMsg = ''; render(); });
+        app.peer.on('connection', conn => {
+          conn.on('data', msg => {
+            if (!msg || !msg.type) return;
+            if (msg.type === 'JOIN') {
+              if (app.screen === 'game' || app.lobbyPlayers.length >= 6) {
+                conn.send({ type: 'ERROR', msg: 'Room full or already started' });
+                return;
+              }
+              const pid = 'p_' + Math.random().toString(36).slice(2, 7);
+              app.clientConns[pid] = conn;
+              conn._pid = pid;
+              app.lobbyPlayers.push({ id: pid, name: (msg.name || nextDefaultName()).slice(0, 14), isHost: false, isBot: false });
+              conn.send({ type: 'WELCOME', playerId: pid, roomCode: app.roomCode, players: app.lobbyPlayers });
+              broadcastLobby();
+              render();
+            } else if (msg.type === 'ACTION' && app.game) {
+              const pid = conn._pid;
+              if (msg.action === 'OFFER') handleStartOffer(app.game, pid, msg.petId, msg.targetId, msg.claim);
+              else if (msg.action === 'GUESS') handleGuess(app.game, pid, msg.believe);
+              else if (msg.action === 'PEEK') handlePeek(app.game, pid);
+              else if (msg.action === 'PASS') handlePassOn(app.game, pid, msg.targetId, msg.claim);
+              syncAndRender();
+            }
+          });
+          conn.on('close', () => {
+            if (conn._pid) {
+              delete app.clientConns[conn._pid];
+              if (app.screen === 'lobby') {
+                app.lobbyPlayers = app.lobbyPlayers.filter(p => p.id !== conn._pid);
+                broadcastLobby();
+                render();
+              } else if (app.game) {
+                const gone = app.game.players.find(p => p.id === conn._pid);
+                if (gone) { gone.isBot = true; syncAndRender(); }
+              }
+            }
+          });
+        });
+        app.peer.on('error', () => { app.statusMsg = t('connFailed'); render(); });
+      } catch (e) { app.statusMsg = t('connFailed'); render(); }
+    }
+
+    function joinOnlineRoom(codeInput) {
+      const code = (codeInput || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+      if (code.length < 4) { showToast(t('joinPlaceholder')); return; }
+      if (typeof Peer === 'undefined') { showToast(t('connFailed')); return; }
+      const name = (app.playerName || '').trim();
+      cleanupPeer();
+      app.mode = 'client';
+      app.roomCode = code;
+      app.statusMsg = t('connecting');
+      app.screen = 'lobby';
+      app.lobbyPlayers = [];
+      render();
+
+      try {
+        app.peer = new Peer();
+        app.peer.on('open', () => {
+          const conn = app.peer.connect(ROOM_PREFIX + code, { reliable: true });
+          app.hostConn = conn;
+          conn.on('open', () => conn.send({ type: 'JOIN', name }));
+          conn.on('data', msg => {
+            if (!msg || !msg.type) return;
+            if (msg.type === 'WELCOME') {
+              app.myPlayerId = msg.playerId;
+              app.lobbyPlayers = msg.players;
+              app.statusMsg = '';
+              render();
+            } else if (msg.type === 'LOBBY') {
+              app.lobbyPlayers = msg.players;
+              render();
+            } else if (msg.type === 'STATE') {
+              app.game = msg.state;
+              app.screen = 'game';
+              resetDraft();
+              render();
+            } else if (msg.type === 'ERROR') {
+              showToast(msg.msg); cleanupPeer(); app.screen = 'home'; render();
+            }
+          });
+          conn.on('close', () => { showToast(t('hostLeft')); cleanupPeer(); app.screen = 'home'; render(); });
+          conn.on('error', () => { app.statusMsg = t('connFailed'); render(); });
+        });
+        app.peer.on('error', () => { app.statusMsg = t('connFailed'); render(); });
+      } catch (e) { app.statusMsg = t('connFailed'); render(); }
+    }
+
+    function cleanupPeer() {
+      clearTimeout(app.botTimer);
+      try { if (app.hostConn) app.hostConn.close(); } catch (e) {}
+      Object.values(app.clientConns).forEach(c => { try { c.close(); } catch (e) {} });
+      try { if (app.peer) app.peer.destroy(); } catch (e) {}
+      app.peer = null; app.hostConn = null; app.clientConns = {}; app.statusMsg = '';
+    }
+
+    // 房主為沒有暱稱的加入者選一個未用過的預設名稱。
+    function nextDefaultName() {
+      const prefix = app.lang === 'tc' ? '玩家 ' : 'Player ';
+      const used = app.lobbyPlayers.map(p => p.name);
+      let n = 2;
+      while (used.includes(prefix + n)) n++;
+      return prefix + n;
+    }
+
+    function getPlayerName() {
+      const n = (app.playerName || '').trim();
+      return n || (app.lang === 'tc' ? '玩家 1' : 'Player 1');
+    }
+
+    function sendAction(payload) {
+      if (app.mode === 'client') {
+        app.hostConn.send({ type: 'ACTION', ...payload });
+        resetDraft();
+        render();
+        return;
+      }
+      if (payload.action === 'OFFER') handleStartOffer(app.game, app.myPlayerId, payload.petId, payload.targetId, payload.claim);
+      else if (payload.action === 'GUESS') handleGuess(app.game, app.myPlayerId, payload.believe);
+      else if (payload.action === 'PEEK') handlePeek(app.game, app.myPlayerId);
+      else if (payload.action === 'PASS') handlePassOn(app.game, app.myPlayerId, payload.targetId, payload.claim);
+      resetDraft();
+      syncAndRender();
+    }
+
+    // ==================== RENDER ====================
+    function render() {
+      document.title = t('appTitle');
+      document.getElementById('topTitle').textContent = '🐾 ' + t('appTitle');
+      document.getElementById('btnLang').textContent = t('langBtn');
+      document.getElementById('btnFont').textContent = app.fontXL ? t('fontXL') : t('fontNormal');
+      document.getElementById('btnSound').textContent = SFX.enabled ? '🔊' : '🔇';
+      document.getElementById('btnSound').classList.toggle('active', SFX.enabled);
+      document.body.classList.toggle('font-xl', app.fontXL);
+
+      const main = document.getElementById('mainView');
+      if (app.screen === 'home') renderHome(main);
+      else if (app.screen === 'lobby') renderLobby(main);
+      else renderGame(main);
+    }
+
+    function renderHome(main) {
+      const urlRoom = new URLSearchParams(window.location.search).get('room') || '';
+      main.innerHTML = `
+        <section class="panel hero-box">
+          <h1>${t('appTitle')}</h1>
+          <p>${t('appSub')}</p>
+          <div class="pet-parade">
+            ${PETS.map(p => `
+              <div class="pet-parade-item" style="background:${p.bg};">
+                ${p.svg}
+                <span>${app.lang === 'tc' ? p.tc : p.en}</span>
+              </div>
+            `).join('')}
+          </div>
+        </section>
+
+        <section class="panel">
+          <label class="field-label" for="inpName">${t('yourName')}</label>
+          <input type="text" id="inpName" class="text-input" maxlength="14" value="${escapeHtml(app.playerName)}" placeholder="${t('namePlaceholder')}">
+        </section>
+
+        <section class="panel">
+          <h3>${t('onlineTitle')}</h3>
+          <button type="button" class="btn btn-primary" id="btnCreateRoom">${t('createRoom')}</button>
+          <div class="divider"></div>
+          <label class="field-label" for="inpRoomCode">${t('joinRoomLabel')}</label>
+          <div class="btn-row">
+            <input type="text" id="inpRoomCode" class="text-input" maxlength="6" value="${escapeHtml(urlRoom)}" placeholder="${t('joinPlaceholder')}" style="text-transform:uppercase;">
+            <button type="button" class="btn btn-blue" id="btnJoinRoom">${t('joinRoom')}</button>
+          </div>
+        </section>
+
+        <section class="panel">
+          <h3>${t('soloTitle')}</h3>
+          <p style="margin-bottom:12px;">${t('soloDesc')}</p>
+          <div class="count-row" id="soloCountRow">
+            ${[3, 4, 5, 6].map(n => `
+              <button type="button" class="count-pill ${app.soloCount === n ? 'selected' : ''}" data-count="${n}">
+                ${n}${t('playersUnit')}${n === 4 || n === 5 ? ' ★' : ''}
+              </button>
+            `).join('')}
+          </div>
+          <button type="button" class="btn btn-green" id="btnStartSolo">${t('startSolo')}（${app.soloCount}${t('playersUnit')}）</button>
+        </section>
+      `;
+
+      document.getElementById('inpName').addEventListener('input', e => {
+        app.playerName = e.target.value;
+        try { localStorage.setItem('nmp_name', app.playerName); } catch (err) {}
+      });
+      document.getElementById('btnCreateRoom').addEventListener('click', startHostRoom);
+      document.getElementById('btnJoinRoom').addEventListener('click', () => joinOnlineRoom(document.getElementById('inpRoomCode').value));
+      document.querySelectorAll('#soloCountRow .count-pill').forEach(btn => {
+        btn.addEventListener('click', () => { app.soloCount = Number(btn.dataset.count); render(); });
+      });
+      document.getElementById('btnStartSolo').addEventListener('click', () => {
+        app.mode = 'solo'; app.myPlayerId = 'p0';
+        const pool = I18N[app.lang].botNames;
+        const specs = [{ id: 'p0', name: getPlayerName(), isBot: false }];
+        for (let i = 1; i < app.soloCount; i++) specs.push({ id: 'bot' + i, name: pool[(i - 1) % pool.length], isBot: true });
+        startNewMatch(specs);
+      });
+    }
+
+    function renderLobby(main) {
+      const inviteUrl = window.location.origin + window.location.pathname + '?room=' + app.roomCode;
+      const isHost = app.mode === 'host';
+      const canStart = app.lobbyPlayers.length >= 3;
+      main.innerHTML = `
+        <section class="panel">
+          <h2>${t('lobbyTitle')}</h2>
+          <div class="room-code-box">
+            <div style="font-size:var(--fs-xs);color:#D6D3D1;">${t('roomCodeLabel')}</div>
+            <div class="room-code-val">${app.roomCode}</div>
+          </div>
+          ${app.statusMsg ? `<div class="info-note" style="margin-bottom:12px;">${escapeHtml(app.statusMsg)}</div>` : ''}
+          <div class="btn-row" style="margin-bottom:14px;">
+            <button type="button" class="btn btn-primary" id="btnCopyLink">${t('copyLink')}</button>
+            <button type="button" class="btn btn-outline" id="btnCopyCode">${t('copyCode')}</button>
+          </div>
+          <div>
+            ${app.lobbyPlayers.map((p, idx) => `
+              <div class="lobby-player">
+                <span>${idx + 1}. ${escapeHtml(p.name)}</span>
+                <span class="badge">${p.isHost ? t('hostTag') : (p.id === app.myPlayerId ? t('youTag') : '')}</span>
+              </div>
+            `).join('')}
+          </div>
+          <div class="divider"></div>
+          ${isHost ? `
+            <div style="display:flex;flex-direction:column;gap:10px;">
+              ${!canStart ? `<p style="font-size:var(--fs-sm);">${t('needPlayers')}</p>` : ''}
+              <button type="button" class="btn btn-green" id="btnHostStart" ${canStart ? '' : 'disabled'}>${t('startOnline')}（${app.lobbyPlayers.length}${t('playersUnit')}）</button>
+              ${app.lobbyPlayers.length < 4 ? `<button type="button" class="btn btn-primary" id="btnHostFill">${t('fillBots')}</button>` : ''}
+            </div>
+          ` : `<div class="info-note">${t('waitingHost')}</div>`}
+          <div style="margin-top:12px;">
+            <button type="button" class="btn btn-outline" id="btnLeaveLobby">${t('leaveRoom')}</button>
+          </div>
+        </section>
+      `;
+      document.getElementById('btnCopyLink').addEventListener('click', () => copyText(inviteUrl));
+      document.getElementById('btnCopyCode').addEventListener('click', () => copyText(app.roomCode));
+      document.getElementById('btnLeaveLobby').addEventListener('click', () => { cleanupPeer(); app.screen = 'home'; render(); });
+      if (isHost) {
+        const sBtn = document.getElementById('btnHostStart');
+        if (sBtn) sBtn.addEventListener('click', () => { if (app.lobbyPlayers.length >= 3) startNewMatch(app.lobbyPlayers); });
+        const fBtn = document.getElementById('btnHostFill');
+        if (fBtn) fBtn.addEventListener('click', () => {
+          const specs = app.lobbyPlayers.slice();
+          const pool = I18N[app.lang].botNames;
+          let i = 0;
+          while (specs.length < 4) { specs.push({ id: 'bot_' + i, name: pool[i % pool.length], isBot: true }); i++; }
+          startNewMatch(specs);
+        });
+      }
+    }
+
+    function renderGame(main) {
+      const g = app.game;
+      const me = g.players.find(p => p.id === app.myPlayerId);
+      const isMyOfferTurn = !g.result && !g.offer && g.turnPlayerId === app.myPlayerId;
+      const isMyRespond = !g.result && g.offer && g.offer.toId === app.myPlayerId;
+      const activeActorId = g.offer ? g.offer.toId : g.turnPlayerId;
+      const activeActor = g.players.find(p => p.id === activeActorId);
+
+      // Count my hand by pet type
+      const handCounts = {};
+      (me.hand || []).forEach(id => { handCounts[id] = (handCounts[id] || 0) + 1; });
+
+      const bannerClass = isMyRespond ? 'urgent-turn' : (isMyOfferTurn ? 'my-turn' : 'other-turn');
+      const bannerText = isMyRespond ? t('yourTurnRespond') : (isMyOfferTurn ? t('yourTurnOffer') : t('waitingOther', activeActor ? activeActor.name : ''));
+
+      let actionZoneHtml = '';
+
+      if (g.result) {
+        const reason = g.result.reasonKey === 'reason4Same' ? t('reason4Same', petName(g.result.petId)) : t('reasonMost');
+        actionZoneHtml = `
+          <section class="offer-box" style="border-color:var(--green);background:var(--green-soft);">
+            <h2>${t('gameOverTitle')}</h2>
+            <p style="font-size:var(--fs-lg);font-weight:900;color:#14532D;">${escapeHtml(t('winnerBanner', g.result.names, reason))}</p>
+            <div style="display:flex;flex-direction:column;gap:10px;margin-top:14px;">
+              ${app.mode !== 'client' ? `<button type="button" class="btn btn-green" id="btnPlayAgain">${t('playAgain')}</button>` : ''}
+              <button type="button" class="btn btn-outline" id="btnGoHome">${t('backHome')}</button>
+            </div>
+          </section>
+        `;
+      } else if (isMyRespond) {
+        const fromP = g.players.find(p => p.id === g.offer.fromId);
+        const eligible = getEligiblePassTargets(g);
+        if (!g.offer.peeked) {
+          const claimPet = petObj(g.offer.claim);
+          actionZoneHtml = `
+            <section class="offer-box">
+              <p style="font-weight:800;color:var(--ink);font-size:var(--fs-base);">${escapeHtml(t('offerHeader', fromP ? fromP.name : ''))}</p>
+              <div class="offer-claim-card" style="background:${claimPet.bg};">
+                ${claimPet.svg}
+                <div style="font-size:var(--fs-xl);font-weight:900;color:var(--ink);">${petName(claimPet.id)}</div>
+              </div>
+              <div style="font-size:var(--fs-xs);color:var(--muted);margin-bottom:14px;">${t('seenNote', g.offer.seenIds.length)}</div>
+              <div style="display:flex;flex-direction:column;gap:10px;">
+                <button type="button" class="btn btn-green" id="btnGuessTrue">✓ ${t('btnTrue')}</button>
+                <button type="button" class="btn btn-red" id="btnGuessFalse">✕ ${t('btnFalse')}</button>
+                ${eligible.length > 0
+                  ? `<button type="button" class="btn btn-purple" id="btnPeekPass">👀 ${t('btnPeekPass')}</button>`
+                  : `<div class="info-note">${t('mustGuessNote')}</div>`}
+              </div>
+            </section>
+          `;
+        } else {
+          const realPet = petObj(g.offer.card);
+          if (!app.draftTargetId && eligible.length === 1) app.draftTargetId = eligible[0].id;
+          const targetObj = eligible.find(p => p.id === app.draftTargetId);
+          actionZoneHtml = `
+            <section class="step-box">
+              <div style="text-align:center;margin-bottom:14px;">
+                <p style="font-weight:800;color:var(--ink);">${t('peekTitle')}</p>
+                <div class="offer-claim-card" style="background:${realPet.bg};">
+                  ${realPet.svg}
+                  <div style="font-size:var(--fs-xl);font-weight:900;">${petName(realPet.id)}</div>
+                </div>
+              </div>
+              <div class="field-label">${t('passTargetTitle')}</div>
+              <div class="target-btn-list">
+                ${eligible.map(p => `
+                  <button type="button" class="target-pill ${app.draftTargetId === p.id ? 'selected' : ''}" data-pass-tgt="${p.id}">
+                    <span>${escapeHtml(p.name)}</span>
+                    <span>${app.draftTargetId === p.id ? '✓' : ''}</span>
+                  </button>
+                `).join('')}
+              </div>
+              <div class="field-label">${t('passClaimTitle')}</div>
+              <div class="pet-grid" style="margin-bottom:14px;">
+                ${PETS.map(p => `
+                  <button type="button" class="pet-btn ${app.draftClaimPet === p.id ? 'selected' : ''}" data-pass-claim="${p.id}" style="background:${app.draftClaimPet === p.id ? '' : p.bg};">
+                    ${p.svg}
+                    <div class="pet-btn-name">${app.lang === 'tc' ? p.tc : p.en}</div>
+                  </button>
+                `).join('')}
+              </div>
+              <button type="button" class="btn btn-primary" id="btnConfirmPass" ${targetObj && app.draftClaimPet ? '' : 'disabled'}>
+                ${targetObj && app.draftClaimPet ? t('confirmPassBtn', targetObj.name, petName(app.draftClaimPet)) : t('passClaimTitle')}
+              </button>
+            </section>
+          `;
+        }
+      } else if (isMyOfferTurn) {
+        const others = g.players.filter(p => p.id !== me.id);
+        const targetObj = others.find(p => p.id === app.draftTargetId);
+        actionZoneHtml = `
+          <section class="step-box">
+            <h3>${t('step1Title')}</h3>
+            <div class="pet-grid" style="margin-bottom:14px;">
+              ${PETS.filter(p => (handCounts[p.id] || 0) > 0).map(p => `
+                <button type="button" class="pet-btn ${app.draftCardPet === p.id ? 'selected' : ''}" data-pick-card="${p.id}">
+                  ${p.svg}
+                  <div class="pet-btn-name">${app.lang === 'tc' ? p.tc : p.en}</div>
+                  <div class="pet-btn-count">× ${handCounts[p.id]}</div>
+                </button>
+              `).join('')}
+            </div>
+
+            ${app.draftCardPet ? `
+              <div class="divider"></div>
+              <h3>${t('step2Title')}</h3>
+              <div class="target-btn-list">
+                ${others.map(p => `
+                  <button type="button" class="target-pill ${app.draftTargetId === p.id ? 'selected' : ''}" data-pick-tgt="${p.id}">
+                    <span>${escapeHtml(p.name)}</span>
+                    <span>${app.draftTargetId === p.id ? '✓' : ''}</span>
+                  </button>
+                `).join('')}
+              </div>
+            ` : ''}
+
+            ${app.draftCardPet && app.draftTargetId ? `
+              <div class="divider"></div>
+              <h3>${t('step3Title')}</h3>
+              <div class="pet-grid" style="margin-bottom:14px;">
+                ${PETS.map(p => `
+                  <button type="button" class="pet-btn ${app.draftClaimPet === p.id ? 'selected' : ''}" data-pick-claim="${p.id}" style="background:${app.draftClaimPet === p.id ? '' : p.bg};">
+                    ${p.svg}
+                    <div class="pet-btn-name">${app.lang === 'tc' ? p.tc : p.en}</div>
+                  </button>
+                `).join('')}
+              </div>
+              <button type="button" class="btn btn-green" id="btnSendOffer" ${targetObj && app.draftClaimPet ? '' : 'disabled'}>
+                ${targetObj && app.draftClaimPet ? t('sendCardBtn', targetObj.name, petName(app.draftClaimPet)) : t('step3Title')}
+              </button>
+            ` : ''}
+          </section>
+        `;
+      }
+
+      main.innerHTML = `
+        <div class="turn-banner ${bannerClass}">
+          <span>${escapeHtml(bannerText)}</span>
+          <span class="badge">${t('handCount', me.hand ? me.hand.length : 0)}</span>
+        </div>
+
+        ${actionZoneHtml}
+
+        <!-- Latest Log -->
+        <section class="log-strip">
+          <div class="log-strip-head">
+            <span>📜 ${t('latestLog')}</span>
+            <button type="button" class="icon-btn" id="btnFullLog" style="min-height:32px;padding:4px 10px;font-size:13px;">${t('viewAllLog')}</button>
+          </div>
+          ${g.logs.slice(0, 2).map(l => `<div style="margin:4px 0;">• ${escapeHtml(formatLog(l))}</div>`).join('')}
+        </section>
+
+        <!-- All Players' Collected Pets -->
+        <section class="players-stack">
+          ${g.players.map(p => {
+            const entries = Object.entries(p.collected || {}).filter(([, c]) => c > 0);
+            const maxC = entries.reduce((m, [, c]) => Math.max(m, c), 0);
+            const hCount = typeof p.handCount === 'number' ? p.handCount : p.hand.length;
+            return `
+              <div class="player-card ${p.id === activeActorId ? 'active' : ''} ${maxC >= 3 ? 'danger' : ''}">
+                <div class="player-head">
+                  <div class="player-name">
+                    ${escapeHtml(p.name)} ${p.id === app.myPlayerId ? `<span class="badge">${t('youTag')}</span>` : ''}
+                  </div>
+                  <div style="display:flex;gap:6px;align-items:center;">
+                    ${maxC >= 3 ? `<span class="badge badge-danger">${t('danger3')}</span>` : ''}
+                    <span class="badge">${t('handCount', hCount)}</span>
+                  </div>
+                </div>
+                <div class="collection-row">
+                  ${entries.length === 0
+                    ? `<span style="font-size:var(--fs-xs);color:var(--muted);">${t('emptyTable')}</span>`
+                    : entries.map(([pid, c]) => `
+                      <span class="pet-chip ${c === 2 ? 'warn-2' : (c >= 3 ? 'warn-3' : '')}">
+                        ${petName(pid)} <strong>×${c}</strong>
+                      </span>
+                    `).join('')}
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </section>
+
+        <button type="button" class="btn btn-outline" id="btnBackHome">${t('backHome')}</button>
+      `;
+
+      // Wire events
+      document.getElementById('btnFullLog').addEventListener('click', () => {
+        openModal(t('fullLogTitle'), `
+          <div style="display:flex;flex-direction:column;gap:8px;font-size:var(--fs-sm);">
+            ${g.logs.map(l => `<div>• ${escapeHtml(formatLog(l))}</div>`).join('')}
+          </div>
+          <div class="modal-actions"><button type="button" class="btn btn-primary" id="btnCloseM">${t('close')}</button></div>
+        `);
+        document.getElementById('btnCloseM').addEventListener('click', closeModal);
+      });
+
+      const backBtn = document.getElementById('btnBackHome');
+      if (backBtn) backBtn.addEventListener('click', () => { cleanupPeer(); app.game = null; app.screen = 'home'; render(); });
+
+      const goHome = document.getElementById('btnGoHome');
+      if (goHome) goHome.addEventListener('click', () => { cleanupPeer(); app.game = null; app.screen = 'home'; render(); });
+
+      const again = document.getElementById('btnPlayAgain');
+      if (again) again.addEventListener('click', () => {
+        startNewMatch(g.players.map(p => ({ id: p.id, name: p.name, isBot: p.isBot })));
+      });
+
+      // Respond buttons
+      const bTrue = document.getElementById('btnGuessTrue');
+      if (bTrue) bTrue.addEventListener('click', () => sendAction({ action: 'GUESS', believe: true }));
+      const bFalse = document.getElementById('btnGuessFalse');
+      if (bFalse) bFalse.addEventListener('click', () => sendAction({ action: 'GUESS', believe: false }));
+      const bPeek = document.getElementById('btnPeekPass');
+      if (bPeek) bPeek.addEventListener('click', () => sendAction({ action: 'PEEK' }));
+
+      // Pass-on selectors
+      document.querySelectorAll('[data-pass-tgt]').forEach(el => {
+        el.addEventListener('click', () => { app.draftTargetId = el.dataset.passTgt; render(); });
+      });
+      document.querySelectorAll('[data-pass-claim]').forEach(el => {
+        el.addEventListener('click', () => { app.draftClaimPet = el.dataset.passClaim; render(); });
+      });
+      const bConfirmPass = document.getElementById('btnConfirmPass');
+      if (bConfirmPass) bConfirmPass.addEventListener('click', () => {
+        if (app.draftTargetId && app.draftClaimPet) sendAction({ action: 'PASS', targetId: app.draftTargetId, claim: app.draftClaimPet });
+      });
+
+      // Offer selectors
+      document.querySelectorAll('[data-pick-card]').forEach(el => {
+        el.addEventListener('click', () => { app.draftCardPet = el.dataset.pickCard; SFX.play('card'); render(); });
+      });
+      document.querySelectorAll('[data-pick-tgt]').forEach(el => {
+        el.addEventListener('click', () => { app.draftTargetId = el.dataset.pickTgt; SFX.play('card'); render(); });
+      });
+      document.querySelectorAll('[data-pick-claim]').forEach(el => {
+        el.addEventListener('click', () => { app.draftClaimPet = el.dataset.pickClaim; SFX.play('card'); render(); });
+      });
+      const bSendOffer = document.getElementById('btnSendOffer');
+      if (bSendOffer) bSendOffer.addEventListener('click', () => {
+        if (app.draftCardPet && app.draftTargetId && app.draftClaimPet) {
+          sendAction({ action: 'OFFER', petId: app.draftCardPet, targetId: app.draftTargetId, claim: app.draftClaimPet });
+        }
+      });
+    }
+
+    function openModal(title, html) {
+      document.getElementById('modalBox').innerHTML = `<h2>${escapeHtml(title)}</h2>${html}`;
+      document.getElementById('modalBackdrop').classList.remove('hidden');
+    }
+    function closeModal() { document.getElementById('modalBackdrop').classList.add('hidden'); }
+    function escapeHtml(s) {
+      return String(s || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    }
+
+    // ==================== TOP BAR CONTROLS ====================
+    document.getElementById('btnLang').addEventListener('click', () => {
+      app.lang = app.lang === 'tc' ? 'en' : 'tc';
+      try { localStorage.setItem('nmp_lang', app.lang); } catch (e) {}
+      render();
+    });
+    document.getElementById('btnFont').addEventListener('click', () => {
+      app.fontXL = !app.fontXL;
+      try { localStorage.setItem('nmp_fontxl', app.fontXL ? '1' : '0'); } catch (e) {}
+      render();
+    });
+    document.getElementById('btnSound').addEventListener('click', () => {
+      SFX.enabled = !SFX.enabled;
+      if (SFX.enabled) SFX.play('card');
+      render();
+    });
+    document.getElementById('btnRules').addEventListener('click', () => {
+      openModal(t('rulesTitle'), `
+        <div style="font-size:var(--fs-sm);line-height:1.65;">${t('rulesHtml')}</div>
+        <div class="modal-actions"><button type="button" class="btn btn-primary" id="btnCloseR">${t('close')}</button></div>
+      `);
+      document.getElementById('btnCloseR').addEventListener('click', closeModal);
+    });
+
+    // 關閉分頁時通知對方，讓電腦盡快接手
+    window.addEventListener('pagehide', cleanupPeer);
+
+    window.addEventListener('load', () => {
+      try {
+        app.playerName = localStorage.getItem('nmp_name') || '';
+        const l = localStorage.getItem('nmp_lang');
+        if (l === 'en' || l === 'tc') app.lang = l;
+        if (localStorage.getItem('nmp_fontxl') === '1') app.fontXL = true;
+      } catch (e) {}
+      render();
+    });
+  </script>
+</body>
+</html>
