@@ -835,7 +835,7 @@
         dueNow: '下一回合保送',
         forcedNote: (names) => `太久沒有收到牌，這回合只能送給：${names}`,
         reasonAllKinds: '集齊全部 8 款寵物',
-        reasonTotal: '寵物總數達到開局手牌數',
+        reasonTotal: '寵物總數達到目標',
         step1Title: '步驟 1：從手牌選 1 隻要送出的寵物',
         step2Title: '步驟 2：選你要塞給哪位朋友',
         step3Title: '步驟 3：你要宣稱牠是什麼？（可講真話或吹牛！）',
@@ -864,7 +864,7 @@
         rulesTitle: '一分鐘學會《萌寵四重奏》',
         rulesHtml: `
           <h3>1. 目標：三種勝利方式</h3>
-          <p>① 集齊 4 隻相同的寵物；② 集齊全部 8 款寵物；③ 收到的寵物總數達到開局時自己的手牌數。</p>
+          <p>① 集齊 4 隻相同的寵物；② 集齊全部 8 款寵物；③ 收到的寵物總數達到開局時自己的手牌數（3 人局為 12 隻）。</p>
           <p>全副牌共 64 張（8 款可愛動物各 8 張）。誰最先達成任何一種，誰就勝出。</p>
           <p>為免有人被冷落，每人在「人數 × 2」個回合內至少會收到一次牌；到期時，出牌者只能送給他。</p>
           <div class="divider"></div>
@@ -931,7 +931,7 @@
         dueNow: 'Gets the next card',
         forcedNote: (names) => `Left out too long. This turn you can only send to: ${names}`,
         reasonAllKinds: 'Collected all 8 kinds',
-        reasonTotal: 'Pets collected reached the starting hand size',
+        reasonTotal: 'Pets collected reached the target',
         step1Title: 'Step 1: Pick 1 pet from your hand to pass',
         step2Title: 'Step 2: Pick who to pass it to',
         step3Title: 'Step 3: What pet do you CLAIM it is? (Truth or Bluff!)',
@@ -960,7 +960,7 @@
         rulesTitle: 'How to Play "Pet Quartet" in 1 Minute',
         rulesHtml: `
           <h3>1. Goal: Three Ways to Win</h3>
-          <p>(a) 4 of the same pet; (b) all 8 kinds; (c) as many pets as the cards you were dealt.</p>
+          <p>(a) 4 of the same pet; (b) all 8 kinds; (c) as many pets as the cards you were dealt (12 with 3 players).</p>
           <p>64 cards total (8 cute animals × 8 each). The first player to meet any of these wins.</p>
           <p>Nobody is left out: each player gets a card at least once every (players × 2) turns; when due, the sender must pick them.</p>
           <div class="divider"></div>
@@ -1124,7 +1124,8 @@
         players[i % players.length].hand.push(petId);
       });
 
-      players.forEach(p => { p.dealt = p.hand.length; });
+      // 總數勝利的目標是開局手牌數；3 人局手牌太多，改為 12 隻
+      players.forEach(p => { p.dealt = players.length === 3 ? 12 : p.hand.length; });
 
       const g = {
         players,
