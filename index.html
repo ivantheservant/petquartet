@@ -1468,7 +1468,7 @@
       (me.hand || []).forEach(id => { handCounts[id] = (handCounts[id] || 0) + 1; });
 
       const bannerClass = isMyRespond ? 'urgent-turn' : (isMyOfferTurn ? 'my-turn' : 'other-turn');
-      const bannerText = isMyRespond ? t('yourTurnRespond') : (isMyOfferTurn ? t('yourTurnOffer') : t('waitingOther', activeActor ? activeActor.name : ''));
+      const bannerText = g.result ? t('gameOverTitle') : isMyRespond ? t('yourTurnRespond') : (isMyOfferTurn ? t('yourTurnOffer') : t('waitingOther', activeActor ? activeActor.name : ''));
 
       let actionZoneHtml = '';
 
@@ -1621,7 +1621,7 @@
                     ${escapeHtml(p.name)} ${p.id === app.myPlayerId ? `<span class="badge">${t('youTag')}</span>` : ''}
                   </div>
                   <div style="display:flex;gap:6px;align-items:center;">
-                    ${maxC >= 3 ? `<span class="badge badge-danger">${t('danger3')}</span>` : ''}
+                    ${maxC === 3 && !g.result ? `<span class="badge badge-danger">${t('danger3')}</span>` : ''}
                     <span class="badge">${t('handCount', hCount)}</span>
                   </div>
                 </div>
