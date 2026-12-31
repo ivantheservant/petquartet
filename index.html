@@ -708,6 +708,15 @@
     /* 手機向下拉時不重新整理頁面 */
     html, body { overscroll-behavior-y: none; }
     .main-view, .modal-box { overscroll-behavior: contain; }
+    /* 只顯示寵物名稱 */
+    body.names-only .pet-btn svg, body.names-only .offer-claim-card svg, body.names-only .collection-row svg { display: none; }
+    body.names-only .pet-btn { min-height: 0; }
+    body.names-only .pet-btn-name { font-size: var(--fs-base); }
+    @media (max-width: 420px) {
+      .top-controls { gap: 4px; }
+      .icon-btn { min-width: 36px; padding-left: 7px; padding-right: 7px; }
+      .top-title { font-size: 15px; }
+    }
   </style>
 </head>
 <body>
@@ -717,6 +726,7 @@
       <div class="top-controls">
         <button type="button" class="icon-btn" id="btnLang">EN</button>
         <button type="button" class="icon-btn" id="btnFont">特大</button>
+        <button type="button" class="icon-btn" id="btnPetView">文字</button>
         <button type="button" class="icon-btn active" id="btnSound">🔊</button>
         <button type="button" class="icon-btn" id="btnRules">?</button>
       </div>
@@ -1002,6 +1012,7 @@
       draftClaimPet: null,
       // PeerJS
       peer: null,
+      namesOnly: false,
       roomCode: '',
       hostConn: null,
       clientConns: {},
@@ -1261,6 +1272,7 @@
     const ROOM_PREFIX = 'pet-quartet-v1-';
 
     function makeRoomCode() {
+      if (app.forcedCode) { const code = app.forcedCode; app.forcedCode = ''; return code; }
       const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
       let out = '';
       for (let i = 0; i < 4; i++) out += chars[Math.floor(Math.random() * chars.length)];
@@ -1510,6 +1522,9 @@
       document.getElementById('btnSound').textContent = SFX.enabled ? '🔊' : '🔇';
       document.getElementById('btnSound').classList.toggle('active', SFX.enabled);
       document.body.classList.toggle('font-xl', app.fontXL);
+      // 按鈕顯示的是按下後會切換到的模式
+      document.body.classList.toggle('names-only', app.namesOnly);
+      document.getElementById('btnPetView').textContent = app.namesOnly ? (app.lang === 'tc' ? '圖案' : 'Icons') : (app.lang === 'tc' ? '文字' : 'Text');
 
       const main = document.getElementById('mainView');
       if (app.screen === 'home') renderHome(main);
@@ -1917,10 +1932,133 @@
       document.getElementById('btnCloseR').addEventListener('click', closeModal);
     });
 
+    const STAY_KEY = 'nmp';
+    // ==================== 防止意外離開 ====================
+    const inPlay = () => app.screen !== 'home';
+    const gameOver = () => Boolean(app.game && (app.game.winner || app.game.winnerId || app.game.result));
+    const tc = (zh, en) => (app.lang === 'tc' ? zh : en);
+
+    function readResume() {
+      try {
+        const s = JSON.parse(localStorage.getItem(STAY_KEY + '_resume'));
+        return s && Date.now() - s.time < 2 * 60 * 60 * 1000 ? s : null;
+      } catch (e) { return null; }
+    }
+    function clearResume() { try { localStorage.removeItem(STAY_KEY + '_resume'); } catch (e) {} }
+
+    // 記下目前的遊戲，萬一頁面關掉或重新整理，可以返回
+    function saveResume() {
+      if (!inPlay()) return;
+      if (app.screen === 'game' && gameOver()) { clearResume(); return; }
+      if (app.mode === 'client' && app.screen === 'lobby' && !app.lobbyPlayers.length) return;
+      const owner = app.mode !== 'client';
+      try {
+        localStorage.setItem(STAY_KEY + '_resume', JSON.stringify({
+          time: Date.now(), mode: app.mode, screen: app.screen, code: app.roomCode, me: app.myPlayerId,
+          name: app.playerName, game: owner && app.screen === 'game' ? app.game : null
+        }));
+      } catch (e) {}
+    }
+
+    function resumeGame(s) {
+      app.playerName = s.name || '';
+      if (s.mode === 'client') { joinOnlineRoom(s.code); return; }
+      if (s.mode === 'host') {
+        app.forcedCode = s.code;
+        startHostRoom();
+        if (s.game) {
+          // 其他玩家重新加入前，由電腦暫代
+          s.game.players.forEach(p => { if (p.id !== 'host' && !p.isBot) { p.isBot = true; p.left = true; } });
+          app.game = s.game;
+          app.screen = 'game';
+          syncAndRender();
+        }
+        return;
+      }
+      app.mode = s.mode;
+      app.myPlayerId = s.me;
+      app.game = s.game;
+      app.screen = 'game';
+      syncAndRender();
+    }
+
+    function showResumeBanner() {
+      const s = readResume();
+      if (app.screen !== 'home' || !s || document.getElementById('resumeBox')) return;
+      const box = document.createElement('section');
+      box.id = 'resumeBox';
+      box.className = 'panel';
+      box.style.cssText = 'display:flex;flex-direction:column;gap:10px;';
+      const room = s.mode === 'client' || s.mode === 'host' ? tc(`（房號 ${s.code}）`, ` (room ${s.code})`) : '';
+      box.innerHTML = `
+        <button type="button" class="btn btn-green" id="btnResume">${tc('返回剛才的遊戲', 'Return to your game')}${room}</button>
+        <button type="button" class="btn btn-outline" id="btnForget">${tc('不用了', 'No thanks')}</button>
+      `;
+      document.getElementById('mainView').prepend(box);
+      document.getElementById('btnResume').addEventListener('click', () => resumeGame(s));
+      document.getElementById('btnForget').addEventListener('click', () => { clearResume(); box.remove(); });
+    }
+
+    // Android 返回鍵：先關閉紀錄或說明視窗；遊戲中不會離開
+    function guardBack() {
+      if (inPlay() && !(history.state && history.state.stay)) history.pushState({ stay: true }, '');
+    }
+    window.addEventListener('popstate', () => {
+      const backdrop = document.getElementById('modalBackdrop');
+      const closable = !backdrop.classList.contains('hidden') && (typeof modalIsStatic === 'undefined' || modalIsStatic);
+      if (closable) closeModal();
+      if (!inPlay()) return;
+      if (!closable) showToast(tc('要離開遊戲，請按「返回主頁」', 'To leave, use the Back to Home button'));
+      history.pushState({ stay: true }, '');
+    });
+
+    // 按離開按鈕時先確認
+    document.addEventListener('click', e => {
+      const btn = e.target.closest('#btnBackHome, #btnBackHomeDock, #btnLeaveLobby, #btnGoHome');
+      if (btn && !gameOver()) {
+        const joined = !(app.mode === 'client' && app.screen === 'lobby' && !app.lobbyPlayers.length);
+        const msg = app.mode === 'host'
+          ? tc('你是房主，離開後整局會結束。確定離開？', 'You are the host. Leaving ends the game for everyone. Leave?')
+          : tc('確定離開這局遊戲？', 'Leave this game?');
+        if (joined && !window.confirm(msg)) { e.preventDefault(); e.stopImmediatePropagation(); return; }
+        if (joined) clearResume();
+      }
+      setTimeout(() => { guardBack(); keepAwake(); }, 0);
+    }, true);
+
+    // 遊戲中保持螢幕開啟，避免鎖屏後斷線
+    let wakeLock = null;
+    async function keepAwake() {
+      if (!inPlay() || !navigator.wakeLock || (wakeLock && !wakeLock.released)) return;
+      try { wakeLock = await navigator.wakeLock.request('screen'); } catch (e) {}
+    }
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') keepAwake(); });
+
+    // 部分瀏覽器不理會 overscroll-behavior，這裏直接阻止在頁頂向下拉
+    let touchY = 0;
+    document.addEventListener('touchstart', e => { touchY = e.touches[0].clientY; }, { passive: true });
+    document.addEventListener('touchmove', e => {
+      const down = e.touches[0].clientY > touchY;
+      touchY = e.touches[0].clientY;
+      if (!down || !e.cancelable || window.scrollY > 0) return;
+      for (let el = e.target; el && el !== document.body; el = el.parentElement) if (el.scrollTop > 0) return;
+      e.preventDefault();
+    }, { passive: false });
+
+    window.addEventListener('beforeunload', e => { if (inPlay() && !gameOver()) { e.preventDefault(); e.returnValue = ''; } });
+
+    history.replaceState(null, '');
+    new MutationObserver(() => { saveResume(); showResumeBanner(); })
+      .observe(document.getElementById('mainView'), { childList: true });
+
+    document.getElementById('btnPetView').addEventListener('click', () => {
+      app.namesOnly = !app.namesOnly;
+      try { localStorage.setItem('nmp_namesonly', app.namesOnly ? '1' : '0'); } catch (e) {}
+      render();
+    });
+
     // 關閉分頁時通知對方，讓電腦盡快接手
     window.addEventListener('pagehide', cleanupPeer);
-    // 仍在網上房間時，離開頁面前先詢問
-    window.addEventListener('beforeunload', e => { if (app.peer) { e.preventDefault(); e.returnValue = ''; } });
 
     window.addEventListener('load', () => {
       try {
@@ -1928,6 +2066,7 @@
         const l = localStorage.getItem('nmp_lang');
         if (l === 'en' || l === 'tc') app.lang = l;
         if (localStorage.getItem('nmp_fontxl') === '1') app.fontXL = true;
+        app.namesOnly = localStorage.getItem('nmp_namesonly') === '1';
       } catch (e) {}
       render();
     });
