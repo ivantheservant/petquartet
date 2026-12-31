@@ -457,6 +457,8 @@
       background: #FFFBF5;
     }
 
+    .badge.badge-now { background: #2563EB; color: #FFFFFF; }
+
     .player-card.danger {
       border-color: var(--red);
       background: #FFF5F5;
@@ -717,6 +719,9 @@
       .icon-btn { min-width: 36px; padding-left: 7px; padding-right: 7px; }
       .top-title { font-size: 15px; }
     }
+    /* 目前行動的玩家用藍色外框，和「差一點就贏」的紅色分開 */
+    .player-card.active { outline: 4px solid #2563EB; outline-offset: 1px; }
+    .player-card.active:not(.danger) { border-color: #2563EB; background: #EFF6FF; }
   </style>
 </head>
 <body>
@@ -822,6 +827,15 @@
         handCount: (n) => `手牌 ${n} 張`,
         emptyTable: '枱面暫無寵物',
         danger3: '差 1 隻就贏！',
+        dangerKinds: '差 1 款就贏！',
+        dangerTotal: '總數差 1 就贏！',
+        nowTag: '行動中',
+        petProgress: (n, goal, kinds) => `總數 ${n}/${goal}・${kinds}/8 款`,
+        dueIn: (n) => `${n} 回合內必收牌`,
+        dueNow: '下一回合保送',
+        forcedNote: (names) => `太久沒有收到牌，這回合只能送給：${names}`,
+        reasonAllKinds: '集齊全部 8 款寵物',
+        reasonTotal: '寵物總數達到開局手牌數',
         step1Title: '步驟 1：從手牌選 1 隻要送出的寵物',
         step2Title: '步驟 2：選你要塞給哪位朋友',
         step3Title: '步驟 3：你要宣稱牠是什麼？（可講真話或吹牛！）',
@@ -849,8 +863,10 @@
         reasonMost: '手牌已經出完，枱面上同款寵物最多',
         rulesTitle: '一分鐘學會《萌寵四重奏》',
         rulesHtml: `
-          <h3>1. 目標：最先集齊 4 隻相同寵物！</h3>
-          <p>全副牌共 64 張（8 款可愛動物各 8 張）。誰最先在自己面前集齊 4 隻相同的寵物，誰就勝出。</p>
+          <h3>1. 目標：三種勝利方式</h3>
+          <p>① 集齊 4 隻相同的寵物；② 集齊全部 8 款寵物；③ 收到的寵物總數達到開局時自己的手牌數。</p>
+          <p>全副牌共 64 張（8 款可愛動物各 8 張）。誰最先達成任何一種，誰就勝出。</p>
+          <p>為免有人被冷落，每人在「人數 × 2」個回合內至少會收到一次牌；到期時，出牌者只能送給他。</p>
           <div class="divider"></div>
           <h3>2. 輪到你送牌</h3>
           <p>選 1 張手牌暗中遞給任何一位朋友，並宣稱牠是什麼動物。你可以<strong>講真話</strong>，也可以<strong>吹牛</strong>。</p>
@@ -907,6 +923,15 @@
         handCount: (n) => `${n} in hand`,
         emptyTable: 'No pets collected yet',
         danger3: '1 away from winning!',
+        dangerKinds: '1 kind away!',
+        dangerTotal: '1 pet from the total!',
+        nowTag: 'Playing',
+        petProgress: (n, goal, kinds) => `Total ${n}/${goal} · ${kinds}/8 kinds`,
+        dueIn: (n) => `Gets a card within ${n}`,
+        dueNow: 'Gets the next card',
+        forcedNote: (names) => `Left out too long. This turn you can only send to: ${names}`,
+        reasonAllKinds: 'Collected all 8 kinds',
+        reasonTotal: 'Pets collected reached the starting hand size',
         step1Title: 'Step 1: Pick 1 pet from your hand to pass',
         step2Title: 'Step 2: Pick who to pass it to',
         step3Title: 'Step 3: What pet do you CLAIM it is? (Truth or Bluff!)',
@@ -934,8 +959,10 @@
         reasonMost: 'All hands are empty and this is the biggest set on the table',
         rulesTitle: 'How to Play "Pet Quartet" in 1 Minute',
         rulesHtml: `
-          <h3>1. Goal: Be First to Collect 4 of the Same Pet!</h3>
-          <p>64 cards total (8 cute animals × 8 each). The first player with 4 of the same pet face-up wins.</p>
+          <h3>1. Goal: Three Ways to Win</h3>
+          <p>(a) 4 of the same pet; (b) all 8 kinds; (c) as many pets as the cards you were dealt.</p>
+          <p>64 cards total (8 cute animals × 8 each). The first player to meet any of these wins.</p>
+          <p>Nobody is left out: each player gets a card at least once every (players × 2) turns; when due, the sender must pick them.</p>
           <div class="divider"></div>
           <h3>2. Pass a Mystery Pet</h3>
           <p>Pick 1 card from your hand, pass it face-down to any player, and name an animal. Tell the <strong>truth</strong> or <strong>bluff</strong>.</p>
@@ -1088,7 +1115,8 @@
         isBot: !!s.isBot,
         left: !!s.left,
         hand: [],
-        collected: {} // petId -> count
+        collected: {}, // petId -> count
+        lastSeen: 0 // 最後一次出牌或收牌的回合
       }));
 
       // Deal all 64 cards evenly
@@ -1096,8 +1124,12 @@
         players[i % players.length].hand.push(petId);
       });
 
+      players.forEach(p => { p.dealt = p.hand.length; });
+
       const g = {
         players,
+        turnNo: 0,
+        stats: {}, // 完局紀錄榜
         turnPlayerId: players[0].id,
         offer: null, // { card, claim, fromId, toId, seenIds: [], peeked: false }
         result: null, // { names, ids, reasonKey, petId }
@@ -1126,11 +1158,15 @@
       if (g.result || g.offer || g.turnPlayerId !== fromId) return;
       const fromP = g.players.find(p => p.id === fromId);
       const toP = g.players.find(p => p.id === targetId);
-      if (!fromP || !toP || fromId === targetId) return;
+      if (!fromP || !toP || !allowedTargets(g, fromId).includes(toP)) return;
       const idx = fromP.hand.indexOf(petId);
       if (idx === -1) return;
 
       fromP.hand.splice(idx, 1);
+      g.turnNo++;
+      markSeen(g, fromId);
+      markSeen(g, targetId);
+      recordSend(g, fromId, targetId, petId !== claimPet);
       g.offer = {
         card: petId,
         claim: claimPet,
@@ -1157,6 +1193,9 @@
       if (!nextP) return;
       const curP = g.players.find(p => p.id === playerId);
       g.offer.seenIds.push(playerId);
+      markSeen(g, nextTargetId);
+      statsOf(g, playerId).peeks++;
+      recordSend(g, playerId, nextTargetId, g.offer.card !== newClaim);
       g.offer.fromId = playerId;
       g.offer.toId = nextTargetId;
       g.offer.claim = newClaim;
@@ -1188,14 +1227,114 @@
 
       g.offer = null;
 
-      if (winner.collected[offer.card] >= 4) {
-        g.result = { names: winner.name, ids: [winner.id], reasonKey: 'reason4Same', petId: offer.card };
+      recordGuess(g, offer, sender.id, receiver.id, believeTrue);
+      const reasonKey = winReason(winner, offer.card);
+      if (reasonKey) {
+        g.result = { names: winner.name, ids: [winner.id], reasonKey, petId: offer.card };
         return;
       }
       startNextTurn(g, loser.id);
     }
 
     // 由指定玩家送牌；沒有手牌就順延。所有人都沒有手牌時結算。
+    // 三種即時勝利：4 隻相同、8 款齊全、寵物總數達到開局手牌數
+    function petTotal(p) { return Object.values(p.collected).reduce((a, b) => a + b, 0); }
+    function petKinds(p) { return Object.values(p.collected).filter(c => c > 0).length; }
+    function winReason(p, petId) {
+      if (p.collected[petId] >= 4) return 'reason4Same';
+      if (petKinds(p) >= PETS.length) return 'reasonAllKinds';
+      if (p.dealt && petTotal(p) >= p.dealt) return 'reasonTotal';
+      return null;
+    }
+
+    // ---------- 防冷落：每人在「人數 × 2」個回合內至少收到一次牌 ----------
+    function turnsLeft(g, p) { return p.lastSeen + g.players.length * 2 - g.turnNo; }
+    function allowedTargets(g, fromId) {
+      const others = g.players.filter(p => p.id !== fromId);
+      const due = others.filter(p => turnsLeft(g, p) <= 1);
+      return due.length ? due : others;
+    }
+    function markSeen(g, id) {
+      const p = g.players.find(x => x.id === id);
+      if (p) p.lastSeen = g.turnNo;
+    }
+
+    // ---------- 完局紀錄榜 ----------
+    function statsOf(g, id) {
+      g.stats = g.stats || {};
+      return g.stats[id] || (g.stats[id] = { sends: 0, lies: 0, liesWon: 0, guesses: 0, correct: 0, trusted: 0, fooled: 0, received: 0, peeks: 0 });
+    }
+    function recordSend(g, fromId, toId, isLie) {
+      const from = statsOf(g, fromId);
+      from.sends++;
+      if (isLie) from.lies++;
+      statsOf(g, toId).received++;
+    }
+    function recordGuess(g, offer, senderId, receiverId, believeTrue) {
+      const isLie = offer.card !== offer.claim;
+      const r = statsOf(g, receiverId);
+      r.guesses++;
+      if (believeTrue) r.trusted++;
+      if (believeTrue !== isLie) r.correct++;
+      else if (isLie) { r.fooled++; statsOf(g, senderId).liesWon++; }
+    }
+
+    // 8 項紀錄，各配一款寵物
+    const AWARDS = [
+      { pet: 'shark', tc: '最強騙子', en: 'Master Liar', val: s => s.liesWon, show: s => `${s.liesWon} 次` },
+      { pet: 'bunny', tc: '最老實', en: 'Most Honest', val: s => (s.sends ? (s.sends - s.lies) / s.sends : 0), show: s => `${s.sends - s.lies}/${s.sends}` },
+      { pet: 'dog', tc: '最容易相信人', en: 'Most Trusting', val: s => (s.guesses ? s.trusted / s.guesses : 0), show: s => `${s.trusted}/${s.guesses}` },
+      { pet: 'kiwi', tc: '最多疑', en: 'Most Suspicious', val: s => (s.guesses ? (s.guesses - s.trusted) / s.guesses : 0), show: s => `${s.guesses - s.trusted}/${s.guesses}` },
+      { pet: 'otter', tc: '神探', en: 'Best Detective', val: s => (s.guesses ? s.correct / s.guesses : 0), show: s => `${s.correct}/${s.guesses}` },
+      { pet: 'hamster', tc: '最易受騙', en: 'Most Easily Fooled', val: s => s.fooled, show: s => `${s.fooled} 次` },
+      { pet: 'capybara', tc: '最受歡迎', en: 'Most Popular', val: s => s.received, show: s => `${s.received} 次` },
+      { pet: 'albatross', tc: '偷看王', en: 'Peek Champion', val: s => s.peeks, show: s => `${s.peeks} 次` }
+    ];
+
+    // 每位玩家分到一個不同的寵物稱號：相對表現最突出的先分配
+    function petTitles(g) {
+      const pairs = [];
+      AWARDS.forEach(a => {
+        const max = Math.max(...g.players.map(p => a.val(statsOf(g, p.id))));
+        g.players.forEach(p => pairs.push({ p, a, score: max ? a.val(statsOf(g, p.id)) / max : 0 }));
+      });
+      pairs.sort((x, y) => y.score - x.score);
+      const titles = new Map(), used = new Set();
+      pairs.forEach(({ p, a }) => {
+        if (!titles.has(p.id) && !used.has(a)) { titles.set(p.id, a); used.add(a); }
+      });
+      return titles;
+    }
+
+    function dashboardHtml(g) {
+      if (!g.stats) return '';
+      const zh = app.lang === 'tc';
+      const label = a => (zh ? a.tc : a.en);
+      const titles = petTitles(g);
+      const mine = g.players.map(p => {
+        const a = titles.get(p.id), pet = petObj(a.pet);
+        return `<div style="display:flex;align-items:center;gap:10px;margin:8px 0;">
+          <div style="background:${pet.bg};border-radius:12px;line-height:0;padding:4px;">${pet.svg}</div>
+          <div><strong>${escapeHtml(p.name)}</strong><br>${petName(pet.id)}・${label(a)}</div></div>`;
+      }).join('');
+      const records = AWARDS.map(a => {
+        const max = Math.max(...g.players.map(p => a.val(statsOf(g, p.id))));
+        const best = g.players.filter(p => max && a.val(statsOf(g, p.id)) === max);
+        const who = best.length
+          ? best.map(p => `${escapeHtml(p.name)}（${a.show(statsOf(g, p.id))}）`).join('、')
+          : (zh ? '未有紀錄' : 'No record');
+        return `<p style="margin:6px 0;"><strong>${petName(a.pet)}・${label(a)}</strong><br>${who}</p>`;
+      }).join('');
+      return `
+        <section class="step-box">
+          <h3>${zh ? '今局你是甚麼寵物' : 'Your pet this game'}</h3>
+          ${mine}
+          <div class="divider"></div>
+          <h3>${zh ? '紀錄榜' : 'Records'}</h3>
+          ${records}
+        </section>`;
+    }
+
     function startNextTurn(g, playerId) {
       const start = g.players.findIndex(p => p.id === playerId);
       for (let step = 0; step < g.players.length; step++) {
@@ -1250,7 +1389,7 @@
         app.botTimer = setTimeout(() => {
           if (actor.hand.length === 0) return;
           const card = pickBotCard(actor);
-          const others = g.players.filter(p => p.id !== actor.id);
+          const others = allowedTargets(g, actor.id);
           const tgt = others[Math.floor(Math.random() * others.length)];
           const bluff = Math.random() < 0.5;
           const claim = bluff ? PETS[Math.floor(Math.random() * PETS.length)].id : card;
@@ -1294,6 +1433,8 @@
       }
       return {
         turnPlayerId: g.turnPlayerId,
+        turnNo: g.turnNo,
+        stats: g.result ? g.stats : null,
         offer: offerView,
         result: g.result,
         logs: g.logs,
@@ -1302,6 +1443,8 @@
           name: p.name,
           isBot: p.isBot,
           collected: p.collected,
+          dealt: p.dealt,
+          lastSeen: p.lastSeen,
           handCount: p.hand.length,
           hand: p.id === viewerId ? p.hand : []
         }))
@@ -1677,7 +1820,7 @@
       let actionZoneHtml = '';
 
       if (g.result) {
-        const reason = g.result.reasonKey === 'reason4Same' ? t('reason4Same', petName(g.result.petId)) : t('reasonMost');
+        const reason = g.result.reasonKey === 'reason4Same' ? t('reason4Same', petName(g.result.petId)) : t(g.result.reasonKey);
         actionZoneHtml = `
           <section class="offer-box" style="border-color:var(--green);background:var(--green-soft);">
             <h2>${t('gameOverTitle')}</h2>
@@ -1748,7 +1891,9 @@
           `;
         }
       } else if (isMyOfferTurn) {
-        const others = g.players.filter(p => p.id !== me.id);
+        const others = allowedTargets(g, me.id);
+        const forced = others.length < g.players.length - 1;
+        if (app.draftTargetId && !others.some(p => p.id === app.draftTargetId)) app.draftTargetId = null;
         const targetObj = others.find(p => p.id === app.draftTargetId);
         actionZoneHtml = `
           <section class="step-box">
@@ -1766,6 +1911,7 @@
             ${app.draftCardPet ? `
               <div class="divider"></div>
               <h3>${t('step2Title')}</h3>
+              ${forced ? `<div class="info-note">${t('forcedNote', escapeHtml(others.map(p => p.name).join('、')))}</div>` : ''}
               <div class="target-btn-list">
                 ${others.map(p => `
                   <button type="button" class="target-pill ${app.draftTargetId === p.id ? 'selected' : ''}" data-pick-tgt="${p.id}">
@@ -1803,6 +1949,8 @@
 
         ${actionZoneHtml}
 
+        ${g.result ? dashboardHtml(g) : ''}
+
         ${g.result || isMyOfferTurn ? '' : handHtml(handCounts)}
 
         <!-- Latest Log -->
@@ -1820,16 +1968,24 @@
             const entries = Object.entries(p.collected || {}).filter(([, c]) => c > 0);
             const maxC = entries.reduce((m, [, c]) => Math.max(m, c), 0);
             const hCount = typeof p.handCount === 'number' ? p.handCount : p.hand.length;
+            const total = entries.reduce((n, [, c]) => n + c, 0);
+            const near = maxC >= 3 ? 'danger3' : entries.length === PETS.length - 1 ? 'dangerKinds' : (p.dealt && total === p.dealt - 1 ? 'dangerTotal' : null);
+            const left = typeof g.turnNo === 'number' ? turnsLeft(g, p) : Infinity;
             return `
-              <div class="player-card ${p.id === activeActorId ? 'active' : ''} ${maxC >= 3 ? 'danger' : ''}">
+              <div class="player-card ${p.id === activeActorId && !g.result ? 'active' : ''} ${near ? 'danger' : ''}">
                 <div class="player-head">
                   <div class="player-name">
                     ${escapeHtml(p.name)} ${p.id === app.myPlayerId ? `<span class="badge">${t('youTag')}</span>` : ''}
                   </div>
                   <div style="display:flex;gap:6px;align-items:center;">
-                    ${maxC === 3 && !g.result ? `<span class="badge badge-danger">${t('danger3')}</span>` : ''}
+                    ${p.id === activeActorId && !g.result ? `<span class="badge badge-now">${t('nowTag')}</span>` : ''}
                     <span class="badge">${t('handCount', hCount)}</span>
                   </div>
+                </div>
+                <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px;">
+                  ${near && !g.result ? `<span class="badge badge-danger">${t(near)}</span>` : ''}
+                  <span class="badge">${t('petProgress', total, p.dealt || '-', entries.length)}</span>
+                  ${!g.result && left <= 3 ? `<span class="badge">${left <= 1 ? t('dueNow') : t('dueIn', left)}</span>` : ''}
                 </div>
                 <div class="collection-row">
                   ${entries.length === 0
