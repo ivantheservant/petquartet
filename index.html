@@ -1355,7 +1355,7 @@
               const pid = 'p_' + Math.random().toString(36).slice(2, 7);
               app.clientConns[pid] = conn;
               conn._pid = pid;
-              app.lobbyPlayers.push({ id: pid, name: (msg.name || nextDefaultName()).slice(0, 14), isHost: false, isBot: false });
+              app.lobbyPlayers.push({ id: pid, name: uniqueName(msg.name), isHost: false, isBot: false });
               conn.send({ type: 'WELCOME', playerId: pid, roomCode: app.roomCode, players: app.lobbyPlayers });
               broadcastLobby();
               render();
@@ -1464,6 +1464,15 @@
       Object.values(app.clientConns).forEach(c => { try { c.close(); } catch (e) {} });
       try { if (app.peer) app.peer.destroy(); } catch (e) {}
       app.peer = null; app.hostConn = null; app.clientConns = {}; app.statusMsg = '';
+    }
+
+    // 暱稱重複時在後面加數字
+    function uniqueName(raw) {
+      const base = (raw || '').slice(0, 12) || nextDefaultName();
+      const used = app.lobbyPlayers.map(p => p.name);
+      let name = base;
+      for (let n = 2; used.includes(name); n++) name = base + n;
+      return name;
     }
 
     // 房主為沒有暱稱的加入者選一個未用過的預設名稱。
@@ -2047,8 +2056,13 @@
 
     window.addEventListener('beforeunload', e => { if (inPlay() && !gameOver()) { e.preventDefault(); e.returnValue = ''; } });
 
+    // 房主在頂欄一直看到房號，方便中途離開的人返回
+    function showRoomCode() {
+      if (app.mode === 'host' && inPlay()) document.getElementById('topTitle').textContent = tc('房號 ', 'Room ') + app.roomCode;
+    }
+
     history.replaceState(null, '');
-    new MutationObserver(() => { saveResume(); showResumeBanner(); })
+    new MutationObserver(() => { saveResume(); showResumeBanner(); showRoomCode(); })
       .observe(document.getElementById('mainView'), { childList: true });
 
     document.getElementById('btnPetView').addEventListener('click', () => {
