@@ -705,6 +705,9 @@
     }
 
     .hidden { display: none !important; }
+    /* 手機向下拉時不重新整理頁面 */
+    html, body { overscroll-behavior-y: none; }
+    .main-view, .modal-box { overscroll-behavior: contain; }
   </style>
 </head>
 <body>
@@ -744,8 +747,8 @@
         svg: `<svg viewBox="0 0 64 64" width="54" height="54"><ellipse cx="14" cy="33" rx="7" ry="14" transform="rotate(14 14 33)" fill="#92400E" stroke="#3F2E26" stroke-width="2.5"/><ellipse cx="50" cy="33" rx="7" ry="14" transform="rotate(-14 50 33)" fill="#92400E" stroke="#3F2E26" stroke-width="2.5"/><circle cx="32" cy="35" r="19" fill="#FDBA74" stroke="#3F2E26" stroke-width="2.5"/><ellipse cx="32" cy="42" rx="11" ry="8" fill="#FFF7ED"/><circle cx="25" cy="31" r="2.8" fill="#1C1917"/><circle cx="39" cy="31" r="2.8" fill="#1C1917"/><ellipse cx="32" cy="38" rx="4" ry="3" fill="#292524"/><path d="M27 44 Q32 48 37 44" fill="none" stroke="#3F2E26" stroke-width="2.2" stroke-linecap="round"/><ellipse cx="32" cy="47" rx="3" ry="3.5" fill="#FB7185"/></svg>`
       },
       {
-        id: 'cat', tc: '貓咪', en: 'Cat', bg: '#E0E7FF',
-        svg: `<svg viewBox="0 0 64 64" width="54" height="54"><polygon points="15,30 17,11 30,22" fill="#A5B4FC" stroke="#3F2E26" stroke-width="2.5" stroke-linejoin="round"/><polygon points="49,30 47,11 34,22" fill="#A5B4FC" stroke="#3F2E26" stroke-width="2.5" stroke-linejoin="round"/><ellipse cx="32" cy="39" rx="20" ry="17" fill="#C7D2FE" stroke="#3F2E26" stroke-width="2.5"/><circle cx="24" cy="36" r="2.8" fill="#1C1917"/><circle cx="40" cy="36" r="2.8" fill="#1C1917"/><polygon points="32,39 29,42 35,42" fill="#F43F5E"/><path d="M27 45 Q30 48 32 44 Q34 48 37 45" fill="none" stroke="#3F2E26" stroke-width="2.2" stroke-linecap="round"/><line x1="10" y1="38" x2="18" y2="39" stroke="#3F2E26" stroke-width="2"/><line x1="10" y1="44" x2="18" y2="43" stroke="#3F2E26" stroke-width="2"/><line x1="46" y1="39" x2="54" y2="38" stroke="#3F2E26" stroke-width="2"/><line x1="46" y1="43" x2="54" y2="44" stroke="#3F2E26" stroke-width="2"/></svg>`
+        id: 'capybara', tc: '水豚', en: 'Capybara', bg: '#F5E6D3',
+        svg: `<svg viewBox="0 0 64 64" width="54" height="54"><ellipse cx="17" cy="17" rx="5" ry="6" fill="#A16207" stroke="#3F2E26" stroke-width="2.5"/><ellipse cx="47" cy="17" rx="5" ry="6" fill="#A16207" stroke="#3F2E26" stroke-width="2.5"/><rect x="12" y="15" width="40" height="43" rx="17" fill="#CA8A4B" stroke="#3F2E26" stroke-width="2.5"/><rect x="18" y="35" width="28" height="20" rx="9" fill="#A8713A"/><path d="M19 29 Q23 26 27 29" fill="none" stroke="#1C1917" stroke-width="2.6" stroke-linecap="round"/><path d="M37 29 Q41 26 45 29" fill="none" stroke="#1C1917" stroke-width="2.6" stroke-linecap="round"/><ellipse cx="27" cy="40" rx="2.4" ry="1.8" fill="#3F2E26"/><ellipse cx="37" cy="40" rx="2.4" ry="1.8" fill="#3F2E26"/><path d="M32 43 L32 47 M27 49 Q32 46 37 49" fill="none" stroke="#3F2E26" stroke-width="2.2" stroke-linecap="round"/><circle cx="18" cy="37" r="3" fill="#FDA4AF" opacity="0.8"/><circle cx="46" cy="37" r="3" fill="#FDA4AF" opacity="0.8"/></svg>`
       },
       {
         id: 'kiwi', tc: '奇異鳥', en: 'Kiwi Bird', bg: '#DCFCE7',
@@ -1072,6 +1075,7 @@
         id: s.id,
         name: s.name,
         isBot: !!s.isBot,
+        left: !!s.left,
         hand: [],
         collected: {} // petId -> count
       }));
@@ -1331,8 +1335,9 @@
           conn.on('data', msg => {
             if (!msg || !msg.type) return;
             if (msg.type === 'JOIN') {
+              if (app.screen === 'game' && rejoinSeat(conn, msg)) return;
               if (app.screen === 'game' || app.lobbyPlayers.length >= 6) {
-                conn.send({ type: 'ERROR', msg: 'Room full or already started' });
+                conn.send({ type: 'ERROR', msg: '房間已滿，或遊戲已經開始。如要返回，請輸入原來的暱稱。' });
                 return;
               }
               const pid = 'p_' + Math.random().toString(36).slice(2, 7);
@@ -1360,13 +1365,39 @@
                 render();
               } else if (app.game) {
                 const gone = app.game.players.find(p => p.id === conn._pid);
-                if (gone) { gone.isBot = true; syncAndRender(); }
+                if (gone) { gone.isBot = true; gone.left = true; syncAndRender(); }
               }
             }
           });
         });
         app.peer.on('error', () => { app.statusMsg = t('connFailed'); render(); });
       } catch (e) { app.statusMsg = t('connFailed'); render(); }
+    }
+
+    // 房主：讓中途離開的玩家接回座位。先核對裝置上的記錄，再核對名稱。
+    function rejoinSeat(conn, msg) {
+      const players = app.game.players;
+      const name = (msg.name || '').slice(0, 14);
+      const seat = players.find(p => p.id === msg.seat && p.id !== 'host')
+        || players.find(p => p.left && name && p.name === name);
+      if (!seat) return false;
+      const old = app.clientConns[seat.id];
+      if (old && old !== conn) { old._pid = null; old.close(); }
+      app.clientConns[seat.id] = conn;
+      conn._pid = seat.id;
+      seat.isBot = false;
+      seat.left = false;
+      conn.send({ type: 'WELCOME', playerId: seat.id, roomCode: app.roomCode, players: app.lobbyPlayers });
+      syncAndRender();
+      return true;
+    }
+
+    // 加入者：這部裝置在該房間原有的座位
+    function savedSeat(code) {
+      try {
+        const s = JSON.parse(localStorage.getItem('nmp_seat'));
+        return s && s.room === code ? s.pid : null;
+      } catch (e) { return null; }
     }
 
     function joinOnlineRoom(codeInput) {
@@ -1387,11 +1418,12 @@
         app.peer.on('open', () => {
           const conn = app.peer.connect(ROOM_PREFIX + code, { reliable: true });
           app.hostConn = conn;
-          conn.on('open', () => conn.send({ type: 'JOIN', name }));
+          conn.on('open', () => conn.send({ type: 'JOIN', name, seat: savedSeat(code) }));
           conn.on('data', msg => {
             if (!msg || !msg.type) return;
             if (msg.type === 'WELCOME') {
               app.myPlayerId = msg.playerId;
+              try { localStorage.setItem('nmp_seat', JSON.stringify({ room: code, pid: msg.playerId })); } catch (e) {}
               app.lobbyPlayers = msg.players;
               app.statusMsg = '';
               render();
@@ -1452,6 +1484,24 @@
     }
 
     // ==================== RENDER ====================
+    // 自己的手牌（只供查看）
+    function handHtml(handCounts) {
+      return `
+        <section class="step-box">
+          <h3>${app.lang === 'tc' ? '我的手牌（只有你看到）' : 'My Hand (only you can see)'}</h3>
+          <div class="pet-grid">
+            ${PETS.filter(p => handCounts[p.id]).map(p => `
+              <div class="pet-btn" style="background:${p.bg};cursor:default;">
+                ${p.svg}
+                <div class="pet-btn-name">${app.lang === 'tc' ? p.tc : p.en}</div>
+                <div class="pet-btn-count">× ${handCounts[p.id]}</div>
+              </div>
+            `).join('')}
+          </div>
+        </section>
+      `;
+    }
+
     function render() {
       document.title = t('appTitle');
       document.getElementById('topTitle').textContent = '🐾 ' + t('appTitle');
@@ -1729,6 +1779,8 @@
 
         ${actionZoneHtml}
 
+        ${g.result || isMyOfferTurn ? '' : handHtml(handCounts)}
+
         <!-- Latest Log -->
         <section class="log-strip">
           <div class="log-strip-head">
@@ -1791,7 +1843,7 @@
 
       const again = document.getElementById('btnPlayAgain');
       if (again) again.addEventListener('click', () => {
-        startNewMatch(g.players.map(p => ({ id: p.id, name: p.name, isBot: p.isBot })));
+        startNewMatch(g.players.map(p => ({ id: p.id, name: p.name, isBot: p.isBot, left: p.left })));
       });
 
       // Respond buttons
@@ -1867,6 +1919,8 @@
 
     // 關閉分頁時通知對方，讓電腦盡快接手
     window.addEventListener('pagehide', cleanupPeer);
+    // 仍在網上房間時，離開頁面前先詢問
+    window.addEventListener('beforeunload', e => { if (app.peer) { e.preventDefault(); e.returnValue = ''; } });
 
     window.addEventListener('load', () => {
       try {
