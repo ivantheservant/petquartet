@@ -722,6 +722,8 @@
     /* 目前行動的玩家用藍色外框，和「差一點就贏」的紅色分開 */
     .player-card.active { outline: 4px solid #2563EB; outline-offset: 1px; }
     .player-card.active:not(.danger) { border-color: #2563EB; background: #EFF6FF; }
+    /* 自動捲動時不要被固定頂欄遮住 */
+    .step-box, .offer-box, .log-strip { scroll-margin-top: 76px; }
   </style>
 </head>
 <body>
@@ -1649,6 +1651,19 @@
     }
 
     // ==================== RENDER ====================
+    // 每回合開始時自動捲動：輪到自己到操作區，否則到最新戰況
+    function autoJump(g, isMyRespond, isMyOfferTurn) {
+      const mine = isMyRespond || isMyOfferTurn;
+      const key = g.result ? 'over' : [g.turnNo, g.turnPlayerId, mine].join('|');
+      if (key === app.jumpKey) return;
+      app.jumpKey = key;
+      requestAnimationFrame(() => {
+        if (g.result) { window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
+        const target = document.querySelector(mine ? '.step-box, .offer-box' : '.log-strip');
+        if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    }
+
     // 自己的手牌（只供查看）
     function handHtml(handCounts) {
       return `
@@ -2004,6 +2019,8 @@
 
         <button type="button" class="btn btn-outline" id="btnBackHome">${t('backHome')}</button>
       `;
+
+      autoJump(g, isMyRespond, isMyOfferTurn);
 
       // Wire events
       document.getElementById('btnFullLog').addEventListener('click', () => {
